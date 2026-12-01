@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Veterinaria.API.Data;
 using Veterinaria.API.Models;
+using VeterinariaUvita.Api.Data;
 
 namespace Veterinaria.API.Controllers
 {
@@ -9,9 +9,9 @@ namespace Veterinaria.API.Controllers
     [Route("api/[controller]")]
     public class MascotasController : ControllerBase
     {
-        private readonly VeterinariaDbContext _context;
+        private readonly AppDbContext _context;
 
-        public MascotasController(VeterinariaDbContext context)
+        public MascotasController(AppDbContext context)
         {
             _context = context;
         }

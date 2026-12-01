@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Veterinaria.API.Models;
 using VeterinariaUvita.Api.Models;
 
 namespace VeterinariaUvita.Api.Data;
@@ -10,6 +11,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Veterinarian> Veterinarians => Set<Veterinarian>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<MedicalRecord> MedicalRecords => Set<MedicalRecord>();
+    public DbSet<Mascota> Mascotas => Set<Mascota>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

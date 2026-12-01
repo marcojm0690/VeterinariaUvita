@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Veterinaria.API.Migrations
+namespace VeterinariaUvita.Api.Data.Migrations
 {
     /// <inheritdoc />
     public partial class CrearTablaMascotas : Migration
@@ -15,13 +15,13 @@ namespace Veterinaria.API.Migrations
                 name: "Mascotas",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    Especie = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    Raza = table.Column<string>(type: "nvarchar(80)", maxLength: 80, nullable: false),
-                    FechaNacimiento = table.Column<DateOnly>(type: "date", nullable: false),
-                    Observaciones = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
-                    FechaRegistro = table.Column<DateTime>(type: "datetime2", nullable: false)
+                    Id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    Especie = table.Column<string>(type: "TEXT", maxLength: 50, nullable: false),
+                    Raza = table.Column<string>(type: "TEXT", maxLength: 80, nullable: false),
+                    FechaNacimiento = table.Column<DateOnly>(type: "TEXT", nullable: false),
+                    Observaciones = table.Column<string>(type: "TEXT", maxLength: 300, nullable: true),
+                    FechaRegistro = table.Column<DateTime>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
                 {

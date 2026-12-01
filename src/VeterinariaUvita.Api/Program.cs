@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using VeterinariaUvita.Api.Data;
@@ -37,12 +38,23 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapScalarApiReference();
+}
 
-    await using var scope = app.Services.CreateAsyncScope();
+// Crea la carpeta del archivo SQLite si no existe (en Azure: /home/data, almacenamiento persistente)
+var dataSource = new SqliteConnectionStringBuilder(
+    builder.Configuration.GetConnectionString("Default")).DataSource;
+var dataDir = Path.GetDirectoryName(Path.GetFullPath(dataSource));
+if (!string.IsNullOrEmpty(dataDir)) Directory.CreateDirectory(dataDir);
+
+// Aplica migraciones y datos iniciales en todos los ambientes (el seeder no duplica datos)
+await using (var scope = app.Services.CreateAsyncScope())
+{
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
     await DbSeeder.SeedAsync(db);
 }
+
+app.MapGet("/health", () => Results.Ok("ok"));
 
 app.UseCors();
 app.UseAuthorization();

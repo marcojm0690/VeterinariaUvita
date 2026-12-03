@@ -93,6 +93,54 @@ public async Task<ActionResult<TreatmentResponse>> Create(
         new { id = treatment.Id },
         response);
 }
+// GET /api/pets/{petId}/treatments?estado=activo|finalizado
+[HttpGet("/api/pets/{petId:int}/treatments")]
+public async Task<ActionResult<List<TreatmentResponse>>> GetByPet(
+    int petId,
+    [FromQuery] string? estado,
+    CancellationToken ct)
+{
+    if (!await db.Pets.AnyAsync(p => p.Id == petId, ct))
+        return NotFound("El paciente no existe.");
+
+    var ahora = DateTime.UtcNow;
+
+    var query = db.Treatments
+        .AsNoTracking()
+        .Where(t => t.PetId == petId);
+
+    var filtro = estado?.Trim().ToLowerInvariant();
+
+    if (filtro == "activo")
+    {
+        query = query.Where(t =>
+            t.EndDate == null || t.EndDate >= ahora);
+    }
+    else if (filtro == "finalizado")
+    {
+        query = query.Where(t =>
+            t.EndDate != null && t.EndDate < ahora);
+    }
+    else if (!string.IsNullOrEmpty(filtro))
+    {
+        return BadRequest(
+            "El estado debe ser activo o finalizado.");
+    }
+
+    var tratamientos = await query
+        .OrderByDescending(t => t.StartDate)
+        .Select(t => new TreatmentResponse(
+            t.Id,
+            t.Name,
+            t.Instructions,
+            t.StartDate,
+            t.EndDate,
+            t.PetId,
+            t.MedicalRecordId))
+        .ToListAsync(ct);
+
+    return Ok(tratamientos);
+}
 
 
 

@@ -1,0 +1,22 @@
+# Compilación de .NET
+bin/
+obj/
+publish/
+TestResults/
+*.lscache
+*.lscache.stamp
+
+# Base de datos local (la API la crea al iniciar en Development)
+*.db
+*.db-shm
+*.db-wal
+
+# Configuración personal de herramientas y editores
+*.user
+*.suo
+.vs/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+
+# El proyecto Angular tiene además su propio client/.gitignore

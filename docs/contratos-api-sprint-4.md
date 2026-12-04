@@ -2,7 +2,7 @@
 
 Para que las pantallas y las API del equipo encajen. Las fechas usan el formato ISO 8601.
 
-## Documentos e imágenes (US-308): implementado, pendiente de integrar
+## Documentos e imágenes (US-308): implementado
 
 Para la pantalla (#265) y las pruebas (#266).
 

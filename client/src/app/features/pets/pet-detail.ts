@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { Owner, Pet } from '../../core/models';
 import { OwnerService } from '../../core/services/owner.service';
 import { PetService } from '../../core/services/pet.service';
+import { ClinicalEvolutions } from './clinical-evolutions';
 
 // Convierte "2020-05-14" en una fecha local (evita que se corra un día por la zona horaria).
 function parseFecha(valor: string): Date | null {
@@ -17,7 +18,7 @@ function parseFecha(valor: string): Date | null {
 // Este componente muestra todos los datos de una mascota y de su propietario.
 @Component({
   selector: 'app-pet-detail',
-  imports: [MatButtonModule, MatIconModule, RouterLink],
+  imports: [MatButtonModule, MatIconModule, RouterLink, ClinicalEvolutions],
   template: `
     <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
       <symbol id="vet-paw" viewBox="0 0 64 64">
@@ -74,11 +75,16 @@ function parseFecha(valor: string): Date | null {
               </div>
             </dl>
           </div>
+
+          <app-clinical-evolutions [petId]="p.id" />
         }
 
         <div class="actions">
           <a mat-button routerLink="/pets"><mat-icon>arrow_back</mat-icon>Volver a la lista</a>
           @if (pet(); as p) {
+            <a mat-button [routerLink]="['/pets', p.id, 'summary']">
+              <mat-icon>summarize</mat-icon>Resumen clínico
+            </a>
             <a mat-flat-button [routerLink]="['/pets', p.id]"><mat-icon>edit</mat-icon>Editar</a>
           }
         </div>

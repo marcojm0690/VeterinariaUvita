@@ -12,6 +12,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<MedicalRecord> MedicalRecords => Set<MedicalRecord>();
     public DbSet<Treatment> Treatments => Set<Treatment>();
+    public DbSet<ClinicalDocument> ClinicalDocuments => Set<ClinicalDocument>();
     public DbSet<Mascota> Mascotas => Set<Mascota>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -98,6 +99,17 @@ modelBuilder.Entity<Treatment>(e =>
 
 });
 
+        modelBuilder.Entity<ClinicalDocument>(e =>
+        {
+            e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.FileName).HasMaxLength(200).IsRequired();
+            e.Property(x => x.ContentType).HasMaxLength(100).IsRequired();
+            e.Property(x => x.Content).IsRequired();
+            e.HasOne(x => x.Pet)
+                .WithMany()
+                .HasForeignKey(x => x.PetId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

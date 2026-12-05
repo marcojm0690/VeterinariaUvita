@@ -7,12 +7,23 @@ import { Owner, Pet } from '../../core/models';
 import { OwnerService } from '../../core/services/owner.service';
 import { PetService } from '../../core/services/pet.service';
 
+import { VaccinationService } from '../../core/services/vaccination.service';
+
+
 // Convierte "2020-05-14" en una fecha local (evita que se corra un día por la zona horaria).
 function parseFecha(valor: string): Date | null {
   const [anio, mes, dia] = valor.substring(0, 10).split('-').map(Number);
   if (!anio || !mes || !dia) return null;
   return new Date(anio, mes - 1, dia);
 }
+
+// Interfaz para representar la información de una vacuna en la vista.
+interface VacunaVista {
+  nombre: string;
+  fechaAplicacion: string;
+  observaciones: string | null;
+}
+
 
 // Este componente muestra todos los datos de una mascota y de su propietario.
 @Component({
@@ -74,7 +85,54 @@ function parseFecha(valor: string): Date | null {
               </div>
             </dl>
           </div>
-        }
+
+          
+        <div class="group">
+      <div class="section-label">Historial de vacunación</div>
+
+    @if (cargandoVacunas()) {
+    <p class="message">Cargando historial de vacunación...</p>
+  } @else if (errorVacunas()) {
+    <p class="message">No se pudo consultar el historial de vacunación.</p>
+  } @else if (vacunas().length === 0) {
+    <p class="message">Este paciente no tiene vacunas registradas.</p>
+} @else {
+  
+<p>
+  {{ vacunas().length === 1
+    ? 'Se encontró 1 vacuna registrada.'
+    : 'Se encontraron ' + vacunas().length + ' vacunas registradas.' }}
+</p>
+
+
+  @if (vacunasVista().length === 0) {
+    <p class="message">
+      Pendiente de mostrar los detalles del historial de vacunación.
+    </p>
+  } @else {
+    @for (vacuna of vacunasVista(); track $index) {
+      <dl class="grid">
+        <div>
+          <dt>Vacuna</dt>
+          <dd>{{ vacuna.nombre }}</dd>
+        </div>
+        <div>
+          <dt>Fecha de aplicación</dt>
+          <dd>{{ formatearFechaVacuna(vacuna.fechaAplicacion) }}</dd>
+
+        </div>
+        <div>
+          <dt>Observaciones</dt>
+          <dd>{{ vacuna.observaciones || 'Sin observaciones' }}</dd>
+        </div>
+      </dl>
+    }
+  }
+}
+
+</div>
+}
+
 
         <div class="actions">
           <a mat-button routerLink="/pets"><mat-icon>arrow_back</mat-icon>Volver a la lista</a>
@@ -263,12 +321,23 @@ export class PetDetail implements OnInit {
   private readonly petService = inject(PetService);
   private readonly ownerService = inject(OwnerService);
 
+private readonly vaccinationService = inject(VaccinationService);
+
+
   // El ID de la mascota llega desde la ruta (/pets/:id/details).
   readonly id = input<string>();
 
   protected readonly pet = signal<Pet | null>(null);
   protected readonly propietario = signal<Owner | null>(null);
   protected readonly noEncontrada = signal(false);
+
+
+  protected readonly vacunas = signal<unknown[]>([]);
+  protected readonly cargandoVacunas = signal(false);
+  protected readonly errorVacunas = signal(false);
+
+  protected readonly vacunasVista = signal<VacunaVista[]>([]);
+
 
   // Fecha de nacimiento en formato legible, por ejemplo "14 de mayo de 2020".
   protected readonly nacimiento = computed(() => {
@@ -299,6 +368,18 @@ export class PetDetail implements OnInit {
     return resto === 0 ? textoAnios : `${textoAnios} y ${textoMeses}`;
   });
 
+protected formatearFechaVacuna(valor: string): string {
+  const fecha = parseFecha(valor);
+
+  return fecha
+    ? fecha.toLocaleDateString('es-CR', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      })
+    : 'Fecha no disponible';
+}
+
   ngOnInit(): void {
     const idMascota = this.id();
     if (!idMascota) {
@@ -310,6 +391,26 @@ export class PetDetail implements OnInit {
     this.petService.getById(Number(idMascota)).subscribe({
       next: (mascota) => {
         this.pet.set(mascota);
+    //buscar vacunas de la mascota
+    this.cargandoVacunas.set(true);
+    this.errorVacunas.set(false);
+
+    this.vaccinationService.getByPetId(mascota.id).subscribe({
+      next: (vacunas) => {
+    this.vacunas.set(vacunas);
+    this.cargandoVacunas.set(false);
+  },
+
+  
+error: () => {
+  this.vacunas.set([]);
+  this.vacunasVista.set([]);
+  this.errorVacunas.set(true);
+  this.cargandoVacunas.set(false);
+}
+
+
+});
 
         this.ownerService
           .getAll()

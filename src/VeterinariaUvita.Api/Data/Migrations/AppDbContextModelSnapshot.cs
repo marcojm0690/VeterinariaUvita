@@ -344,6 +344,51 @@ namespace VeterinariaUvita.Api.Data.Migrations
                     b.ToTable("Veterinarians");
                 });
 
+            modelBuilder.Entity("VeterinariaUvita.Api.Models.VitalSign", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("HeartRate")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MedicalRecordId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PetId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RespiratoryRate")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("TemperatureC")
+                        .HasColumnType("REAL");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("WeightKg")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MedicalRecordId");
+
+                    b.HasIndex("PetId");
+
+                    b.ToTable("VitalSigns");
+                });
+
             modelBuilder.Entity("VeterinariaUvita.Api.Models.Appointment", b =>
                 {
                     b.HasOne("VeterinariaUvita.Api.Models.Pet", "Pet")
@@ -408,6 +453,25 @@ namespace VeterinariaUvita.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("PetId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("MedicalRecord");
+
+                    b.Navigation("Pet");
+                });
+
+            modelBuilder.Entity("VeterinariaUvita.Api.Models.VitalSign", b =>
+                {
+                    b.HasOne("VeterinariaUvita.Api.Models.MedicalRecord", "MedicalRecord")
+                        .WithMany()
+                        .HasForeignKey("MedicalRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("VeterinariaUvita.Api.Models.Pet", "Pet")
+                        .WithMany()
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("MedicalRecord");

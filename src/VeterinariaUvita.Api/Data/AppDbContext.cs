@@ -14,6 +14,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Treatment> Treatments => Set<Treatment>();
     public DbSet<ClinicalDocument> ClinicalDocuments => Set<ClinicalDocument>();
     public DbSet<Mascota> Mascotas => Set<Mascota>();
+    public DbSet<VitalSign> VitalSigns => Set<VitalSign>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

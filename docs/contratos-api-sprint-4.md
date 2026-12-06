@@ -69,3 +69,27 @@ La pantalla ya usa este formato.
 - Las cinco listas siempre se incluyen, aunque estén vacías.
 - Los datos del paciente y del propietario no van aquí: la pantalla usa las API existentes.
 - `activeTreatments` usa los mismos nombres de campo que la API de tratamientos (US-305).
+
+## Procedimientos veterinarios (US-307): propuesta para la API (#261)
+
+La pantalla (#262) ya usa este formato. Se muestra en el detalle de la mascota, debajo de la evolución clínica.
+
+- `GET /api/pets/{petId}/procedures`: lista de procedimientos (vacía si no hay). 404 si la mascota no existe.
+- `POST /api/pets/{petId}/procedures`: crea uno y lo devuelve (201).
+
+```json
+{
+  "id": 1,
+  "petId": 1,
+  "veterinarianId": 2,
+  "type": "Surgery",
+  "name": "Esterilización",
+  "date": "2026-12-05",
+  "notes": "Sin complicaciones"
+}
+```
+
+- `type`: `Surgery` (cirugía), `Vaccination` (vacunación), `DentalCleaning` (limpieza dental), `Sterilization` (esterilización) u `Other` (otro). Como texto, igual que `Status` de las citas.
+- En el `POST` no se envían `id` ni `petId`. `notes` es opcional y puede ser `null`.
+- Máximos: `name` 150 caracteres y `notes` 2000.
+- La API debe validar que `veterinarianId` exista y que `date` no sea futura.

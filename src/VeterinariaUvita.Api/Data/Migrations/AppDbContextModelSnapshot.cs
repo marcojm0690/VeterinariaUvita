@@ -300,6 +300,54 @@ namespace VeterinariaUvita.Api.Data.Migrations
                     b.ToTable("Treatments");
                 });
 
+            modelBuilder.Entity("VeterinariaUvita.Api.Models.Vaccination", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ApplicationDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LotNumber")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("MedicalRecordId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("NextDoseDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PetId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("VaccineName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("VeterinarianId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MedicalRecordId");
+
+                    b.HasIndex("PetId");
+
+                    b.HasIndex("VeterinarianId");
+
+                    b.ToTable("Vaccinations");
+                });
+
             modelBuilder.Entity("VeterinariaUvita.Api.Models.Veterinarian", b =>
                 {
                     b.Property<int>("Id")
@@ -413,6 +461,29 @@ namespace VeterinariaUvita.Api.Data.Migrations
                     b.Navigation("MedicalRecord");
 
                     b.Navigation("Pet");
+                });
+
+            modelBuilder.Entity("VeterinariaUvita.Api.Models.Vaccination", b =>
+                {
+                    b.HasOne("VeterinariaUvita.Api.Models.MedicalRecord", "MedicalRecord")
+                        .WithMany()
+                        .HasForeignKey("MedicalRecordId");
+
+                    b.HasOne("VeterinariaUvita.Api.Models.Pet", "Pet")
+                        .WithMany()
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("VeterinariaUvita.Api.Models.Veterinarian", "Veterinarian")
+                        .WithMany()
+                        .HasForeignKey("VeterinarianId");
+
+                    b.Navigation("MedicalRecord");
+
+                    b.Navigation("Pet");
+
+                    b.Navigation("Veterinarian");
                 });
 
             modelBuilder.Entity("VeterinariaUvita.Api.Models.Owner", b =>

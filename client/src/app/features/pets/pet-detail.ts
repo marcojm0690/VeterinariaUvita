@@ -1,15 +1,16 @@
-
-
-import { Component, inject, OnInit, signal } from '@angular/core';
+﻿import { Component, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
 import { map, switchMap } from 'rxjs';
 
 import { Owner, Pet } from '../../core/models';
 import { PetService } from '../../core/services/pet.service';
 import { environment } from '../../../environments/environment';
+import { TratamientosMedicamentosComponent } from '../../components/tratamientos-medicamentos/tratamientos-medicamentos.component';
 
 @Component({
   selector: 'app-pet-detail',
+  imports: [FormsModule, TratamientosMedicamentosComponent],
   template: `
     <h1>Consulta de información</h1>
     <p>Seleccione una mascota para consultar sus datos y los de su propietario.</p>
@@ -23,7 +24,7 @@ import { environment } from '../../../environments/environment';
       >
         <option value="">Seleccione una mascota</option>
         @for (m of mascotas(); track m.id) {
-          <option [value]="m.id">{{ m.name }}</option>
+          <option [value]="m.id" [selected]="mascota()?.id === m.id">{{ m.name }}</option>
         }
       </select>
     </div>
@@ -36,17 +37,76 @@ import { environment } from '../../../environments/environment';
       <p class="error">{{ error() }}</p>
     }
 
+    @if (mensajeExito()) {
+      <p class="success">{{ mensajeExito() }}</p>
+    }
+
     @if (mascota(); as m) {
       <section class="panel">
-        <h2>Datos de la mascota</h2>
-        <p><strong>Nombre:</strong> {{ m.name }}</p>
-        <p><strong>Especie:</strong> {{ m.species }}</p>
-        <p><strong>Raza:</strong> {{ m.breed || 'No registrada' }}</p>
-        <p><strong>Fecha de nacimiento:</strong>
-          {{ m.birthDate || 'No registrada' }}</p>
-        <p><strong>Peso:</strong>
-          {{ m.weightKg == null ? 'No registrado' : m.weightKg + ' kg' }}
-        </p>
+        <div class="panel-header">
+          <h2>Datos de la mascota</h2>
+          @if (!editando()) {
+            <button type="button" (click)="iniciarEdicion(m)">Editar</button>
+          }
+        </div>
+
+        @if (!editando()) {
+          <p><strong>Nombre:</strong> {{ m.name }}</p>
+          <p><strong>Especie:</strong> {{ m.species }}</p>
+          <p><strong>Raza:</strong> {{ m.breed || 'No registrada' }}</p>
+          <p><strong>Fecha de nacimiento:</strong>
+            {{ m.birthDate || 'No registrada' }}</p>
+          <p><strong>Peso:</strong>
+            {{ m.weightKg == null ? 'No registrado' : m.weightKg + ' kg' }}
+          </p>
+        } @else {
+          <form (ngSubmit)="guardarCambios(m.id)" class="edit-form">
+            <label>
+              Nombre:
+              <input type="text" name="editName" [(ngModel)]="editForm.name" required />
+            </label>
+
+            <label>
+              Especie:
+              <select name="editSpecies" [(ngModel)]="editForm.species" required>
+                <option value="Perro">Perro</option>
+                <option value="Gato">Gato</option>
+                <option value="Ave">Ave</option>
+                <option value="Conejo">Conejo</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </label>
+
+            <label>
+              Raza:
+              <input type="text" name="editBreed" [(ngModel)]="editForm.breed" />
+            </label>
+
+            <label>
+              Fecha de nacimiento:
+              <input type="date" name="editBirthDate" [(ngModel)]="editForm.birthDate" />
+            </label>
+
+            <label>
+              Peso (kg):
+              <input type="number" step="0.01" name="editWeightKg" [(ngModel)]="editForm.weightKg" />
+            </label>
+
+            <div class="actions">
+              <button type="submit" [disabled]="guardando()">
+                {{ guardando() ? 'Guardando...' : 'Guardar cambios' }}
+              </button>
+              <button type="button" (click)="cancelarEdicion()" [disabled]="guardando()">
+                Cancelar
+              </button>
+            </div>
+          </form>
+        }
+      </section>
+
+      <section class="panel">
+        <h2>Tratamientos y medicamentos</h2>
+        <app-tratamientos-medicamentos [petId]="m.id"></app-tratamientos-medicamentos>
       </section>
     }
 
@@ -79,8 +139,44 @@ import { environment } from '../../../environments/environment';
       margin-top: 20px;
     }
 
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .edit-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 400px;
+    }
+
+    .edit-form label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .edit-form input,
+    .edit-form select {
+      margin-left: 0;
+      padding: 8px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
     .error {
       color: #c62828;
+    }
+
+    .success {
+      color: #2e7d32;
     }
   `,
 })
@@ -92,9 +188,25 @@ export class PetDetail implements OnInit {
   protected readonly mascota = signal<Pet | null>(null);
   protected readonly propietario = signal<Owner | null>(null);
   protected readonly cargando = signal(false);
+  protected readonly editando = signal(false);
+  protected readonly guardando = signal(false);
   protected readonly error = signal('');
+  protected readonly mensajeExito = signal('');
+
+  protected editForm = {
+    name: '',
+    species: 'Perro',
+    breed: '',
+    birthDate: '',
+    weightKg: null as number | null,
+    ownerId: 0,
+  };
 
   ngOnInit(): void {
+    this.cargarMascotas();
+  }
+
+  private cargarMascotas(): void {
     this.petService.getAll().subscribe({
       next: (datos) => this.mascotas.set(datos),
       error: () => this.error.set('No se pudo cargar la lista de mascotas.'),
@@ -106,7 +218,9 @@ export class PetDetail implements OnInit {
 
     this.mascota.set(null);
     this.propietario.set(null);
+    this.editando.set(false);
     this.error.set('');
+    this.mensajeExito.set('');
 
     if (!Number.isInteger(id) || id <= 0) {
       return;
@@ -133,5 +247,63 @@ export class PetDetail implements OnInit {
         this.cargando.set(false);
       },
     });
+  }
+
+  iniciarEdicion(m: Pet): void {
+    this.mensajeExito.set('');
+    this.error.set('');
+    this.editForm = {
+      name: m.name,
+      species: m.species || 'Perro',
+      breed: m.breed || '',
+      birthDate: m.birthDate ? String(m.birthDate).slice(0, 10) : '',
+      weightKg: m.weightKg ?? null,
+      ownerId: m.ownerId,
+    };
+    this.editando.set(true);
+  }
+
+  cancelarEdicion(): void {
+    this.editando.set(false);
+    this.error.set('');
+  }
+
+  guardarCambios(id: number): void {
+    if (!this.editForm.name.trim()) {
+      this.error.set('El nombre de la mascota es obligatorio.');
+      return;
+    }
+
+    this.guardando.set(true);
+    this.error.set('');
+    this.mensajeExito.set('');
+
+    const payload = {
+      name: this.editForm.name.trim(),
+      species: this.editForm.species,
+      breed: this.editForm.breed?.trim() || null,
+      birthDate: this.editForm.birthDate || null,
+      weightKg: this.editForm.weightKg === null || this.editForm.weightKg === ('' as unknown as number)
+        ? null
+        : Number(this.editForm.weightKg),
+      ownerId: Number(this.editForm.ownerId),
+    };
+
+    this.http
+      .put<void>(`${environment.apiUrl}/pets/${id}`, payload)
+      .pipe(switchMap(() => this.petService.getById(id)))
+      .subscribe({
+        next: (actualizada) => {
+          this.mascota.set(actualizada);
+          this.editando.set(false);
+          this.guardando.set(false);
+          this.mensajeExito.set('Datos de la mascota actualizados correctamente.');
+          this.cargarMascotas();
+        },
+        error: () => {
+          this.error.set('No se pudieron guardar los cambios de la mascota.');
+          this.guardando.set(false);
+        },
+      });
   }
 }

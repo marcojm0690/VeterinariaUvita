@@ -6,7 +6,13 @@
       "Bash(git ls-tree *)",
       "Bash(gh api *)",
       "Bash(git fetch *)",
-      "Bash(/opt/homebrew/bin/gh api *)"
+      "Bash(/opt/homebrew/bin/gh api *)",
+      "Bash(brew --version)",
+      "Bash(grep -E '^\\(gh|az\\)$')",
+      "mcp__ado__core_list_projects",
+      "mcp__ado__work",
+      "mcp__ado__wit_query",
+      "mcp__ado__wiki"
     ]
   }
 }

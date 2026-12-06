@@ -4,19 +4,22 @@
 // Learn more about theming and how to use it for your application's
 // custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
-
 html {
   height: 100%;
-  @include mat.theme(
-    (
-      color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
-      ),
-      typography: Roboto,
-      density: 0,
-    )
-  );
+
+  @include mat.theme( ( color: ( primary: mat.$azure-palette, tertiary: mat.$blue-palette, ), typography: Roboto, density: 0, ) );
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.content {
+  box-sizing: border-box;
+  padding: 24px;
+  background: var(--vet-sand-light);
 }
 
 body {
@@ -37,3 +40,27 @@ body {
   height: 100%;
 }
 /* You can add global styles to this file, and also import other style files */
+
+/* Impresión y "Guardar como PDF": solo el contenido de la página, sin barra ni menú. */
+@media print {
+  html,
+  body {
+    height: auto;
+  }
+
+  .no-print,
+  .toolbar,
+  .sidenav {
+    display: none !important;
+  }
+
+  app-shell,
+  .container,
+  .container .content {
+    display: block !important;
+    height: auto !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+}

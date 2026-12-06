@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Veterinaria.API.Models;
 using VeterinariaUvita.Api.Models;
 
 namespace VeterinariaUvita.Api.Data;
@@ -10,6 +11,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Veterinarian> Veterinarians => Set<Veterinarian>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<MedicalRecord> MedicalRecords => Set<MedicalRecord>();
+    public DbSet<Treatment> Treatments => Set<Treatment>();
+    public DbSet<ClinicalDocument> ClinicalDocuments => Set<ClinicalDocument>();
+    public DbSet<Mascota> Mascotas => Set<Mascota>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -66,6 +70,43 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Notes).HasMaxLength(2000);
             e.HasOne(x => x.Pet)
                 .WithMany(p => p.MedicalRecords)
+                .HasForeignKey(x => x.PetId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+modelBuilder.Entity<Treatment>(e =>
+{
+    e.Property(x => x.Name)
+        .HasMaxLength(200)
+        .IsRequired();
+
+    e.Property(x => x.Instructions)
+        .HasMaxLength(2000)
+        .IsRequired();
+
+    e.Property(x => x.StartDate)
+        .IsRequired();
+
+    e.HasOne(x => x.Pet)
+        .WithMany()
+        .HasForeignKey(x => x.PetId)
+        .OnDelete(DeleteBehavior.Restrict);
+    // Relación con MedicalRecord
+    e.HasOne(x => x.MedicalRecord)
+        .WithMany()
+        .HasForeignKey(x => x.MedicalRecordId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+});
+
+        modelBuilder.Entity<ClinicalDocument>(e =>
+        {
+            e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.FileName).HasMaxLength(200).IsRequired();
+            e.Property(x => x.ContentType).HasMaxLength(100).IsRequired();
+            e.Property(x => x.Content).IsRequired();
+            e.HasOne(x => x.Pet)
+                .WithMany()
                 .HasForeignKey(x => x.PetId)
                 .OnDelete(DeleteBehavior.Cascade);
         });

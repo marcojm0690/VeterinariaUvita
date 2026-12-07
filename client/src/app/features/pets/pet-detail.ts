@@ -7,6 +7,7 @@ import { Owner, Pet } from '../../core/models';
 import { OwnerService } from '../../core/services/owner.service';
 import { PetService } from '../../core/services/pet.service';
 import { ClinicalEvolutions } from './clinical-evolutions';
+import { PetFollowUps } from './pet-follow-ups';
 
 // Convierte "2020-05-14" en una fecha local (evita que se corra un día por la zona horaria).
 function parseFecha(valor: string): Date | null {
@@ -18,7 +19,7 @@ function parseFecha(valor: string): Date | null {
 // Este componente muestra todos los datos de una mascota y de su propietario.
 @Component({
   selector: 'app-pet-detail',
-  imports: [MatButtonModule, MatIconModule, RouterLink, ClinicalEvolutions],
+  imports: [MatButtonModule, MatIconModule, RouterLink, ClinicalEvolutions, PetFollowUps],
   template: `
     <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
       <symbol id="vet-paw" viewBox="0 0 64 64">
@@ -77,6 +78,7 @@ function parseFecha(valor: string): Date | null {
           </div>
 
           <app-clinical-evolutions [petId]="p.id" />
+          <app-pet-follow-ups [patientName]="p.name" />
         }
 
         <div class="actions">

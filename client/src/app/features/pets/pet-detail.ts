@@ -1,11 +1,30 @@
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
+﻿import { Component, inject, OnInit, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
+import { map, switchMap } from 'rxjs';
 
 import { Owner, Pet } from '../../core/models';
-import { OwnerService } from '../../core/services/owner.service';
 import { PetService } from '../../core/services/pet.service';
+import { environment } from '../../../environments/environment';
+import { TratamientosMedicamentosComponent } from '../../components/tratamientos-medicamentos/tratamientos-medicamentos.component';
+
+@Component({
+  selector: 'app-pet-detail',
+  imports: [FormsModule, TratamientosMedicamentosComponent],
+  template: `
+    <h1>Consulta de información</h1>
+    <p>Seleccione una mascota para consultar sus datos y los de su propietario.</p>
+
+    <div class="consulta">
+      <label for="mascota">Mascota:</label>
+      <select
+        id="mascota"
+        #seleccion
+        (change)="consultar(seleccion.value)"
+      >
+        <option value="">Seleccione una mascota</option>
+        @for (m of mascotas(); track m.id) {
+          <option [value]="m.id" [selected]="mascota()?.id === m.id">{{ m.name }}</option>
 import { ClinicalEvolutions } from './clinical-evolutions';
 import { PetFollowUps } from './pet-follow-ups';
 
@@ -113,7 +132,11 @@ function parseFecha(valor: string): Date | null {
           <app-clinical-evolutions [petId]="p.id" />
           <app-pet-follow-ups [patientName]="p.name" />
         }
+      </select>
+    </div>
 
+    @if (cargando()) {
+      <p>Consultando información...</p>
         <div class="actions">
           <a mat-button routerLink="/pets"><mat-icon>arrow_back</mat-icon>Volver a la lista</a>
           @if (pet(); as p) {
@@ -152,71 +175,97 @@ function parseFecha(valor: string): Date | null {
       --mat-sys-corner-full: 6px;
     }
 
-    .card {
-      background: var(--vet-sand-light);
-      border: 1px solid var(--vet-line);
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
     }
 
-    .header {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      padding: 24px 40px;
-      background: var(--vet-sand);
-      border-bottom: 3px solid var(--vet-sea);
+    @if (mensajeExito()) {
+      <p class="success">{{ mensajeExito() }}</p>
     }
 
-    .badge {
-      display: grid;
-      place-items: center;
-      flex: none;
-      width: 54px;
-      height: 54px;
-      border-radius: 50%;
-      background: var(--vet-sea-pale);
-      color: var(--vet-sea-deep);
+    @if (mascota(); as m) {
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Datos de la mascota</h2>
+          @if (!editando()) {
+            <button type="button" (click)="iniciarEdicion(m)">Editar</button>
+          }
+        </div>
+
+        @if (!editando()) {
+          <p><strong>Nombre:</strong> {{ m.name }}</p>
+          <p><strong>Especie:</strong> {{ m.species }}</p>
+          <p><strong>Raza:</strong> {{ m.breed || 'No registrada' }}</p>
+          <p><strong>Fecha de nacimiento:</strong>
+            {{ m.birthDate || 'No registrada' }}</p>
+          <p><strong>Peso:</strong>
+            {{ m.weightKg == null ? 'No registrado' : m.weightKg + ' kg' }}
+          </p>
+        } @else {
+          <form (ngSubmit)="guardarCambios(m.id)" class="edit-form">
+            <label>
+              Nombre:
+              <input type="text" name="editName" [(ngModel)]="editForm.name" required />
+            </label>
+
+            <label>
+              Especie:
+              <select name="editSpecies" [(ngModel)]="editForm.species" required>
+                <option value="Perro">Perro</option>
+                <option value="Gato">Gato</option>
+                <option value="Ave">Ave</option>
+                <option value="Conejo">Conejo</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </label>
+
+            <label>
+              Raza:
+              <input type="text" name="editBreed" [(ngModel)]="editForm.breed" />
+            </label>
+
+            <label>
+              Fecha de nacimiento:
+              <input type="date" name="editBirthDate" [(ngModel)]="editForm.birthDate" />
+            </label>
+
+            <label>
+              Peso (kg):
+              <input type="number" step="0.01" name="editWeightKg" [(ngModel)]="editForm.weightKg" />
+            </label>
+
+            <div class="actions">
+              <button type="submit" [disabled]="guardando()">
+                {{ guardando() ? 'Guardando...' : 'Guardar cambios' }}
+              </button>
+              <button type="button" (click)="cancelarEdicion()" [disabled]="guardando()">
+                Cancelar
+              </button>
+            </div>
+          </form>
+        }
+      </section>
+
+      <section class="panel">
+        <h2>Tratamientos y medicamentos</h2>
+        <app-tratamientos-medicamentos [petId]="m.id"></app-tratamientos-medicamentos>
+      </section>
     }
 
-    h1 {
-      margin: 0;
-      font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
-      font-size: 1.9rem;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-      color: var(--vet-navy);
+    @if (propietario(); as o) {
+      <section class="panel">
+        <h2>Datos del propietario</h2>
+        <p><strong>Nombre:</strong> {{ o.firstName }} {{ o.lastName }}</p>
+        <p><strong>Correo:</strong> {{ o.email }}</p>
+        <p><strong>Teléfono:</strong> {{ o.phone }}</p>
+        <p><strong>Dirección:</strong>
+          {{ o.address || 'No registrada' }}</p>
+      </section>
     }
-
-    .subtitle {
-      margin: 4px 0 0;
-      font-size: 0.92rem;
-      color: var(--vet-muted);
-    }
-
-    .body {
-      display: flex;
-      flex-direction: column;
-      gap: 28px;
-      padding: 28px 40px 32px;
-    }
-
-    .message {
-      margin: 0;
-      padding: 24px 0;
-      text-align: center;
-      color: var(--vet-muted);
-    }
-
-    .section-label {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 16px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--vet-muted);
-    }
+  `,
+  styles: `
+    .consulta {
+      margin: 20px 0;
 
     .section-label::before {
       content: '';
@@ -233,45 +282,43 @@ function parseFecha(valor: string): Date | null {
       border-top: 1.5px dotted var(--vet-line);
     }
 
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 20px 24px;
-      margin: 0;
+    select {
+      padding: 10px;
+      margin-left: 10px;
+      min-width: 220px;
     }
 
-    .grid div {
-      min-width: 0;
+    .panel {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 20px;
+      margin-top: 20px;
     }
 
-    dt {
-      margin-bottom: 4px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--vet-muted);
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
     }
 
-    dd {
-      margin: 0;
-      font-size: 1.05rem;
-      color: var(--vet-ink);
+    .edit-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 400px;
     }
 
-    .email {
-      overflow-wrap: anywhere;
+    .edit-form label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
 
-    .chip {
-      display: inline-block;
-      padding: 3px 12px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: var(--vet-sea-ink);
-      background: var(--vet-sand);
-      border: 1px solid var(--vet-line);
-      border-radius: 999px;
+    .edit-form input,
+    .edit-form select {
+      margin-left: 0;
+      padding: 8px;
     }
 
     fieldset {
@@ -306,19 +353,15 @@ function parseFecha(valor: string): Date | null {
     .actions {
       display: flex;
       gap: 10px;
-      justify-content: flex-end;
+      margin-top: 6px;
     }
 
-    .actions a:first-child {
-      color: var(--vet-muted);
+    .error {
+      color: #c62828;
     }
 
-    @media (max-width: 860px) {
-      .grid {
-        grid-template-columns: 1fr 1fr;
-      }
-    }
-
+    .success {
+      color: #2e7d32;
     @media (max-width: 560px) {
       .header,
       .body {
@@ -338,12 +381,28 @@ function parseFecha(valor: string): Date | null {
 })
 export class PetDetail implements OnInit {
   private readonly petService = inject(PetService);
+  private readonly http = inject(HttpClient);
   private readonly ownerService = inject(OwnerService);
 
   readonly id = input<string>();
 
-  protected readonly pet = signal<Pet | null>(null);
+  protected readonly mascotas = signal<Pet[]>([]);
+  protected readonly mascota = signal<Pet | null>(null);
   protected readonly propietario = signal<Owner | null>(null);
+  protected readonly cargando = signal(false);
+  protected readonly editando = signal(false);
+  protected readonly guardando = signal(false);
+  protected readonly error = signal('');
+  protected readonly mensajeExito = signal('');
+
+  protected editForm = {
+    name: '',
+    species: 'Perro',
+    breed: '',
+    birthDate: '',
+    weightKg: null as number | null,
+    ownerId: 0,
+  };
   protected readonly noEncontrada = signal(false);
   protected readonly guardandoVacuna = signal(false);
   protected readonly mensajeVacuna = signal('');
@@ -376,12 +435,106 @@ export class PetDetail implements OnInit {
   });
 
   ngOnInit(): void {
-    const idMascota = this.id();
-    if (!idMascota) {
-      this.noEncontrada.set(true);
+    this.cargarMascotas();
+  }
+
+  private cargarMascotas(): void {
+    this.petService.getAll().subscribe({
+      next: (datos) => this.mascotas.set(datos),
+      error: () => this.error.set('No se pudo cargar la lista de mascotas.'),
+    });
+  }
+
+  consultar(valor: string): void {
+    const id = Number(valor);
+
+    this.mascota.set(null);
+    this.propietario.set(null);
+    this.editando.set(false);
+    this.error.set('');
+    this.mensajeExito.set('');
+
+    if (!Number.isInteger(id) || id <= 0) {
       return;
     }
 
+    this.cargando.set(true);
+
+    this.petService.getById(id).pipe(
+      switchMap((mascota) =>
+        this.http.get<Owner>(
+          `${environment.apiUrl}/owners/${mascota.ownerId}`
+        ).pipe(
+          map((propietario) => ({ mascota, propietario }))
+        )
+      )
+    ).subscribe({
+      next: ({ mascota, propietario }) => {
+        this.mascota.set(mascota);
+        this.propietario.set(propietario);
+        this.cargando.set(false);
+      },
+      error: () => {
+        this.error.set('No se pudo consultar la información solicitada.');
+        this.cargando.set(false);
+      },
+    });
+  }
+
+  iniciarEdicion(m: Pet): void {
+    this.mensajeExito.set('');
+    this.error.set('');
+    this.editForm = {
+      name: m.name,
+      species: m.species || 'Perro',
+      breed: m.breed || '',
+      birthDate: m.birthDate ? String(m.birthDate).slice(0, 10) : '',
+      weightKg: m.weightKg ?? null,
+      ownerId: m.ownerId,
+    };
+    this.editando.set(true);
+  }
+
+  cancelarEdicion(): void {
+    this.editando.set(false);
+    this.error.set('');
+  }
+
+  guardarCambios(id: number): void {
+    if (!this.editForm.name.trim()) {
+      this.error.set('El nombre de la mascota es obligatorio.');
+      return;
+    }
+
+    this.guardando.set(true);
+    this.error.set('');
+    this.mensajeExito.set('');
+
+    const payload = {
+      name: this.editForm.name.trim(),
+      species: this.editForm.species,
+      breed: this.editForm.breed?.trim() || null,
+      birthDate: this.editForm.birthDate || null,
+      weightKg: this.editForm.weightKg === null || this.editForm.weightKg === ('' as unknown as number)
+        ? null
+        : Number(this.editForm.weightKg),
+      ownerId: Number(this.editForm.ownerId),
+    };
+
+    this.http
+      .put<void>(`${environment.apiUrl}/pets/${id}`, payload)
+      .pipe(switchMap(() => this.petService.getById(id)))
+      .subscribe({
+        next: (actualizada) => {
+          this.mascota.set(actualizada);
+          this.editando.set(false);
+          this.guardando.set(false);
+          this.mensajeExito.set('Datos de la mascota actualizados correctamente.');
+          this.cargarMascotas();
+        },
+        error: () => {
+          this.error.set('No se pudieron guardar los cambios de la mascota.');
+          this.guardando.set(false);
     this.petService.getById(Number(idMascota)).subscribe({
       next: (mascota) => {
         this.pet.set(mascota);

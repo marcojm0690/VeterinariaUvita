@@ -1,0 +1,87 @@
+﻿<div class="treatments-panel">
+  <h3>Tratamientos y medicamentos</h3>
+
+  <p *ngIf="errorMessage" class="error">{{ errorMessage }}</p>
+
+  <form (ngSubmit)="createTreatment()" class="treatment-form">
+    <input
+      type="text"
+      name="diagnosis"
+      [(ngModel)]="form.diagnosis"
+      placeholder="Diagnóstico / motivo"
+      required
+    />
+    <input
+      type="text"
+      name="treatment"
+      [(ngModel)]="form.treatment"
+      placeholder="Tratamiento / medicamento"
+    />
+    <input
+      type="date"
+      name="date"
+      [(ngModel)]="form.date"
+    />
+    <input
+      type="text"
+      name="notes"
+      [(ngModel)]="form.notes"
+      placeholder="Notas"
+    />
+    <button type="submit" [disabled]="saving">
+      {{ saving ? 'Guardando...' : 'Agregar' }}
+    </button>
+  </form>
+
+  <p *ngIf="loading">Cargando tratamientos...</p>
+
+  <ul *ngIf="!loading && records.length > 0" class="treatment-list">
+    <li *ngFor="let item of records">
+      <div *ngIf="editingId !== item.id; else editBlock">
+        <span *ngIf="item.date">[{{ item.date | date:'yyyy-MM-dd' }}] </span>
+        <strong>{{ item.diagnosis }}</strong>
+        <span *ngIf="item.treatment"> - {{ item.treatment }}</span>
+        <span *ngIf="item.notes"> ({{ item.notes }})</span>
+        <button type="button" (click)="startEdit(item)">Editar</button>
+        <button type="button" (click)="deleteRecord(item.id)">Eliminar</button>
+      </div>
+
+      <ng-template #editBlock>
+        <div class="edit-treatment-form">
+          <input
+            type="text"
+            name="editDiagnosis_{{ item.id }}"
+            [(ngModel)]="editForm.diagnosis"
+            placeholder="Diagnóstico / motivo"
+            required
+          />
+          <input
+            type="text"
+            name="editTreatment_{{ item.id }}"
+            [(ngModel)]="editForm.treatment"
+            placeholder="Tratamiento / medicamento"
+          />
+          <input
+            type="date"
+            name="editDate_{{ item.id }}"
+            [(ngModel)]="editForm.date"
+          />
+          <input
+            type="text"
+            name="editNotes_{{ item.id }}"
+            [(ngModel)]="editForm.notes"
+            placeholder="Notas"
+          />
+          <button type="button" (click)="updateRecord(item.id)" [disabled]="updating">
+            {{ updating ? 'Actualizando...' : 'Guardar' }}
+          </button>
+          <button type="button" (click)="cancelEdit()" [disabled]="updating">
+            Cancelar
+          </button>
+        </div>
+      </ng-template>
+    </li>
+  </ul>
+
+  <p *ngIf="!loading && records.length === 0">Sin tratamientos registrados.</p>
+</div>

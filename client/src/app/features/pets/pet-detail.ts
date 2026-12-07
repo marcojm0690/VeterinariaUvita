@@ -8,6 +8,7 @@ import { OwnerService } from '../../core/services/owner.service';
 import { PetService } from '../../core/services/pet.service';
 import { ClinicalEvolutions } from './clinical-evolutions';
 import { PetFollowUps } from './pet-follow-ups';
+import { PetTreatmentHistory } from './pet-treatment-history';
 import { TratamientosMedicamentosComponent } from '../../components/tratamientos-medicamentos/tratamientos-medicamentos.component';
 
 function parseFecha(valor: string): Date | null {
@@ -18,7 +19,7 @@ function parseFecha(valor: string): Date | null {
 
 @Component({
   selector: 'app-pet-detail',
-  imports: [MatButtonModule, MatIconModule, RouterLink, ClinicalEvolutions, PetFollowUps, TratamientosMedicamentosComponent],
+  imports: [MatButtonModule, MatIconModule, RouterLink, ClinicalEvolutions, PetFollowUps, TratamientosMedicamentosComponent, PetTreatmentHistory],
   template: `
     <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
       <symbol id="vet-paw" viewBox="0 0 64 64">
@@ -126,6 +127,7 @@ function parseFecha(valor: string): Date | null {
           <section class="group" aria-labelledby="treatments-title">
             <h2 id="treatments-title" class="section-label">Tratamientos y medicamentos</h2>
             <app-tratamientos-medicamentos [petId]="p.id" />
+            <app-pet-treatment-history [petId]="p.id" />
           </section>
 
           <app-clinical-evolutions [petId]="p.id" />

@@ -85,6 +85,9 @@ function parseFecha(valor: string): Date | null {
             <a mat-button [routerLink]="['/pets', p.id, 'summary']">
               <mat-icon>summarize</mat-icon>Resumen clínico
             </a>
+            <a mat-button [routerLink]="['/pets', p.id, 'timeline']">
+              <mat-icon>timeline</mat-icon>Evolución cronológica
+            </a>
             <a mat-flat-button [routerLink]="['/pets', p.id]"><mat-icon>edit</mat-icon>Editar</a>
           }
         </div>

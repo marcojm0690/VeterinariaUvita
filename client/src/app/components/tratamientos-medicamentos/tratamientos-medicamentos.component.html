@@ -1,87 +1,76 @@
-﻿<div class="treatments-panel">
-  <h3>Tratamientos y medicamentos</h3>
+@switch (status()) {
+  @case ('loading') {
+    <p class="note">Cargando tratamientos...</p>
+  }
+  @case ('error') {
+    <p class="note" role="alert">
+      No se pudieron cargar los tratamientos. Intente de nuevo más tarde.
+    </p>
+  }
+  @default {
+    <form [formGroup]="form" #formDirective="ngForm" (ngSubmit)="save(formDirective)">
+      <mat-form-field class="wide">
+        <mat-label>Consulta</mat-label>
+        <mat-select formControlName="medicalRecordId">
+          <mat-option [value]="newConsultation">Nueva consulta</mat-option>
+          @for (c of consultations(); track c.id) {
+            <mat-option [value]="c.id">{{ consultationLabel(c) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
 
-  <p *ngIf="errorMessage" class="error">{{ errorMessage }}</p>
+      @if (form.controls.diagnosis.enabled) {
+        <mat-form-field class="wide">
+          <mat-label>Diagnóstico / motivo</mat-label>
+          <input matInput formControlName="diagnosis" maxlength="500" />
+          <mat-error>Indique el diagnóstico o motivo.</mat-error>
+        </mat-form-field>
+      }
 
-  <form (ngSubmit)="createTreatment()" class="treatment-form">
-    <input
-      type="text"
-      name="diagnosis"
-      [(ngModel)]="form.diagnosis"
-      placeholder="Diagnóstico / motivo"
-      required
-    />
-    <input
-      type="text"
-      name="treatment"
-      [(ngModel)]="form.treatment"
-      placeholder="Tratamiento / medicamento"
-    />
-    <input
-      type="date"
-      name="date"
-      [(ngModel)]="form.date"
-    />
-    <input
-      type="text"
-      name="notes"
-      [(ngModel)]="form.notes"
-      placeholder="Notas"
-    />
-    <button type="submit" [disabled]="saving">
-      {{ saving ? 'Guardando...' : 'Agregar' }}
-    </button>
-  </form>
+      <mat-form-field class="wide">
+        <mat-label>Tratamiento / medicamento</mat-label>
+        <input matInput formControlName="name" maxlength="200" />
+        <mat-error>Indique el tratamiento o medicamento.</mat-error>
+      </mat-form-field>
 
-  <p *ngIf="loading">Cargando tratamientos...</p>
+      <mat-form-field class="wide">
+        <mat-label>Indicaciones</mat-label>
+        <textarea matInput rows="3" formControlName="instructions" maxlength="2000"></textarea>
+        <mat-error>Escriba las indicaciones.</mat-error>
+      </mat-form-field>
 
-  <ul *ngIf="!loading && records.length > 0" class="treatment-list">
-    <li *ngFor="let item of records">
-      <div *ngIf="editingId !== item.id; else editBlock">
-        <span *ngIf="item.date">[{{ item.date | date:'yyyy-MM-dd' }}] </span>
-        <strong>{{ item.diagnosis }}</strong>
-        <span *ngIf="item.treatment"> - {{ item.treatment }}</span>
-        <span *ngIf="item.notes"> ({{ item.notes }})</span>
-        <button type="button" (click)="startEdit(item)">Editar</button>
-        <button type="button" (click)="deleteRecord(item.id)">Eliminar</button>
-      </div>
+      <mat-form-field>
+        <mat-label>Fecha de inicio</mat-label>
+        <input matInput type="date" formControlName="startDate" />
+        <mat-error>Indique la fecha de inicio.</mat-error>
+      </mat-form-field>
 
-      <ng-template #editBlock>
-        <div class="edit-treatment-form">
-          <input
-            type="text"
-            name="editDiagnosis_{{ item.id }}"
-            [(ngModel)]="editForm.diagnosis"
-            placeholder="Diagnóstico / motivo"
-            required
-          />
-          <input
-            type="text"
-            name="editTreatment_{{ item.id }}"
-            [(ngModel)]="editForm.treatment"
-            placeholder="Tratamiento / medicamento"
-          />
-          <input
-            type="date"
-            name="editDate_{{ item.id }}"
-            [(ngModel)]="editForm.date"
-          />
-          <input
-            type="text"
-            name="editNotes_{{ item.id }}"
-            [(ngModel)]="editForm.notes"
-            placeholder="Notas"
-          />
-          <button type="button" (click)="updateRecord(item.id)" [disabled]="updating">
-            {{ updating ? 'Actualizando...' : 'Guardar' }}
-          </button>
-          <button type="button" (click)="cancelEdit()" [disabled]="updating">
-            Cancelar
-          </button>
-        </div>
-      </ng-template>
-    </li>
-  </ul>
+      <mat-form-field>
+        <mat-label>Fecha de fin (opcional)</mat-label>
+        <input matInput type="date" formControlName="endDate" />
+        <mat-error>No puede ser anterior al inicio.</mat-error>
+      </mat-form-field>
 
-  <p *ngIf="!loading && records.length === 0">Sin tratamientos registrados.</p>
-</div>
+      <button mat-flat-button type="submit" [disabled]="saving()">
+        {{ saving() ? 'Guardando...' : 'Registrar tratamiento' }}
+      </button>
+    </form>
+
+    <ul>
+      @for (t of treatments(); track t.id) {
+        <li>
+          <strong>{{ t.name }}</strong>
+          <p>{{ t.instructions }}</p>
+          <small>
+            Desde {{ format(t.startDate) }}
+            @if (t.endDate) {
+              hasta {{ format(t.endDate) }}
+            }
+          </small>
+        </li>
+      } @empty {
+        <li class="note">Sin tratamientos registrados.</li>
+      }
+    </ul>
+  }
+}

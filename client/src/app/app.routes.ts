@@ -22,6 +22,14 @@ export const routes: Routes = [
       { path: 'new', loadComponent: () => import('./features/pets/pet-form').then((m) => m.PetForm) },
       { path: ':id', loadComponent: () => import('./features/pets/pet-form').then((m) => m.PetForm) },
       { path: ':id/details', loadComponent: () => import('./features/pets/pet-detail').then((m) => m.PetDetail) },
+      {
+        path: ':id/summary',
+        loadComponent: () => import('./features/pets/clinical-summary').then((m) => m.ClinicalSummaryPage),
+      },
+      {
+        path: ':id/timeline',
+        loadComponent: () => import('./features/pets/clinical-timeline').then((m) => m.ClinicalTimelinePage),
+      },
     ],
   },
   {

@@ -397,9 +397,19 @@ protected formatearFechaVacuna(valor: string): string {
 
     this.vaccinationService.getByPetId(mascota.id).subscribe({
       next: (vacunas) => {
-    this.vacunas.set(vacunas);
-    this.cargandoVacunas.set(false);
-  },
+  this.vacunas.set(vacunas);
+
+  this.vacunasVista.set(
+    vacunas.map((vacuna) => ({
+      nombre: vacuna.vaccineName,
+      fechaAplicacion: vacuna.applicationDate,
+      observaciones: vacuna.notes
+    }))
+  );
+
+  this.cargandoVacunas.set(false);
+},
+
 
   
 error: () => {

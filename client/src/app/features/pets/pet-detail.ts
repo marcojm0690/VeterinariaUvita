@@ -368,17 +368,24 @@ private readonly vaccinationService = inject(VaccinationService);
     return resto === 0 ? textoAnios : `${textoAnios} y ${textoMeses}`;
   });
 
-protected formatearFechaVacuna(valor: string): string {
-  const fecha = parseFecha(valor);
 
-  return fecha
-    ? fecha.toLocaleDateString('es-CR', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      })
-    : 'Fecha no disponible';
+protected formatearFechaVacuna(valor: string): string {
+    const fechaUtc = /(?:Z|[+-]\d{2}:\d{2})$/i.test(valor) ? valor : `${valor}Z`;
+    const fecha = new Date(fechaUtc);
+
+
+  if (Number.isNaN(fecha.getTime())) {
+    return 'Fecha no disponible';
+  }
+
+  return fecha.toLocaleDateString('es-CR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'America/Costa_Rica'
+  });
 }
+
 
   ngOnInit(): void {
     const idMascota = this.id();
@@ -394,6 +401,7 @@ protected formatearFechaVacuna(valor: string): string {
     //buscar vacunas de la mascota
     this.cargandoVacunas.set(true);
     this.errorVacunas.set(false);
+
 
     this.vaccinationService.getByPetId(mascota.id).subscribe({
       next: (vacunas) => {

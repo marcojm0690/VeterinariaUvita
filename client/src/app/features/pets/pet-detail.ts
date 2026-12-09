@@ -187,7 +187,7 @@ interface VacunaVista {
           </section>
 
           <app-clinical-evolutions [petId]="p.id" />
-          <app-pet-follow-ups [patientName]="p.name" />
+          <app-pet-follow-ups [petId]="p.id" [patientName]="p.name" />
         }
 
         <div class="actions">

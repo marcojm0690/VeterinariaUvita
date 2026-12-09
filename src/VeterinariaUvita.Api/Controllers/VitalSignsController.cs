@@ -34,21 +34,53 @@ public class VitalSignsController(AppDbContext db) : ControllerBase
         VitalSignRequest request,
         CancellationToken ct)
     {
-        if (!await db.Pets.AnyAsync(p => p.Id == petId, ct))
+        var petExists = await db.Pets.AnyAsync(p => p.Id == petId, ct);
+
+        if (!petExists)
             return NotFound("El paciente no existe.");
 
-        if (!await db.MedicalRecords.AnyAsync(
-            m => m.Id == request.MedicalRecordId &&
-                m.PetId == petId, ct))
-        {
-            return BadRequest(
-                "El registro clínico no existe o no pertenece al paciente.");
-        }
-
-        var date = request.Date ?? DateTime.UtcNow;
+        var date = request.Date.HasValue
+            ? NormalizeToUtc(request.Date.Value)
+            : DateTime.UtcNow;
 
         if (date > DateTime.UtcNow.AddMinutes(5))
             return BadRequest("La fecha no puede ser futura.");
+
+
+        MedicalRecord? medicalRecord = null;
+
+        if (request.MedicalRecordId.HasValue)
+        {
+            medicalRecord = await db.MedicalRecords
+                .FirstOrDefaultAsync(
+                    m => m.Id == request.MedicalRecordId.Value &&
+                         m.PetId == petId, ct);
+
+            if (medicalRecord is null)
+                return BadRequest(
+                    "El registro clínico no existe o no pertenece al paciente.");
+        }
+        else
+        {
+            medicalRecord = await db.MedicalRecords
+                .Where(m => m.PetId == petId)
+                .OrderByDescending(m => m.Date)
+                .FirstOrDefaultAsync(ct);
+        }
+
+        if (medicalRecord is null)
+        {
+            medicalRecord = new MedicalRecord
+            {
+                Date = date,
+                Diagnosis = "Control de signos vitales",
+                Notes = "Expediente creado automáticamente.",
+                PetId = petId
+            };
+
+            db.MedicalRecords.Add(medicalRecord);
+            await db.SaveChangesAsync(ct);
+        }
 
         var vitalSign = new VitalSign
         {
@@ -61,7 +93,7 @@ public class VitalSignsController(AppDbContext db) : ControllerBase
                 ? null
                 : request.Notes.Trim(),
             PetId = petId,
-            MedicalRecordId = request.MedicalRecordId
+            MedicalRecordId = medicalRecord.Id
         };
 
         db.VitalSigns.Add(vitalSign);
@@ -73,7 +105,6 @@ public class VitalSignsController(AppDbContext db) : ControllerBase
             ToResponse(vitalSign));
     }
 
-    // GET /api/pets/{petId}/vital-signs
     [HttpGet("/api/pets/{petId:int}/vital-signs")]
     public async Task<ActionResult<List<VitalSignResponse>>> GetByPet(
         int petId,
@@ -86,24 +117,73 @@ public class VitalSignsController(AppDbContext db) : ControllerBase
             .AsNoTracking()
             .Where(v => v.PetId == petId)
             .OrderByDescending(v => v.Date)
-            .Select(v => new VitalSignResponse(
-                v.Id,
-                v.Date,
-                v.WeightKg,
-                v.TemperatureC,
-                v.HeartRate,
-                v.RespiratoryRate,
-                v.Notes,
-                v.PetId,
-                v.MedicalRecordId))
             .ToListAsync(ct);
 
-        return Ok(signos);
+        return Ok(signos.Select(ToResponse).ToList());
     }
+
+
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<VitalSignResponse>> Update(
+        int id,
+        VitalSignRequest request,
+        CancellationToken ct)
+    {
+        var vitalSign = await db.VitalSigns
+            .FirstOrDefaultAsync(v => v.Id == id, ct);
+
+        if (vitalSign is null)
+            return NotFound("No se encontró el registro de signos vitales.");
+
+        var date = request.Date.HasValue
+            ? NormalizeToUtc(request.Date.Value)
+            : NormalizeToUtc(vitalSign.Date);
+
+        if (date > DateTime.UtcNow.AddMinutes(5))
+            return BadRequest("La fecha no puede ser futura.");
+
+        vitalSign.Date = date;
+        vitalSign.WeightKg = request.WeightKg;
+        vitalSign.TemperatureC = request.TemperatureC;
+        vitalSign.HeartRate = request.HeartRate;
+        vitalSign.RespiratoryRate = request.RespiratoryRate;
+        vitalSign.Notes = string.IsNullOrWhiteSpace(request.Notes)
+            ? null
+            : request.Notes.Trim();
+
+        await db.SaveChangesAsync(ct);
+
+        return Ok(ToResponse(vitalSign));
+    }
+
+    // DELETE /api/vital-signs/{id}
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(
+        int id,
+        CancellationToken ct)
+    {
+        var vitalSign = await db.VitalSigns
+            .FirstOrDefaultAsync(v => v.Id == id, ct);
+
+        if (vitalSign is null)
+            return NotFound("No se encontró el registro de signos vitales.");
+
+        db.VitalSigns.Remove(vitalSign);
+        await db.SaveChangesAsync(ct);
+
+        return NoContent();
+    }
+
+    private static DateTime NormalizeToUtc(DateTime d) => d.Kind switch
+    {
+        DateTimeKind.Utc => d,
+        DateTimeKind.Local => d.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(d, DateTimeKind.Utc)
+    };
 
     private static VitalSignResponse ToResponse(VitalSign v) => new(
         v.Id,
-        v.Date,
+        NormalizeToUtc(v.Date),
         v.WeightKg,
         v.TemperatureC,
         v.HeartRate,

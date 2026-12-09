@@ -23,7 +23,7 @@ public class VitalSignRequest
     public string? Notes { get; set; }
 
     [Range(1, int.MaxValue)]
-    public int MedicalRecordId { get; set; }
+    public int? MedicalRecordId { get; set; }
 }
 
 public record VitalSignResponse(

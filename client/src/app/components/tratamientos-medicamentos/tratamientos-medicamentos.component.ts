@@ -1,235 +1,185 @@
-﻿import { Component, Input, OnChanges, SimpleChanges, inject, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
-import { finalize } from 'rxjs';
+import { Component, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import {
+  AbstractControl,
+  FormGroupDirective,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { catchError, forkJoin, map, Observable, of, startWith, switchMap, tap } from 'rxjs';
 
-export interface MedicalRecordDto {
-  id: number;
-  date: string;
-  diagnosis: string;
-  treatment?: string | null;
-  notes?: string | null;
-  petId: number;
+import { formatDate, toIsoDate } from '../../core/dates';
+import { MedicalRecord, Treatment } from '../../core/models';
+import { MedicalRecordService } from '../../core/services/medical-record.service';
+import { TreatmentService } from '../../core/services/treatment.service';
+
+/** Valor de la lista de consultas que indica que hay que crear una. */
+const NEW_CONSULTATION = 0;
+
+// No acepta textos formados solo por espacios.
+const NOT_BLANK = Validators.pattern(/[^\s]/);
+
+function notBeforeStart(control: AbstractControl<string>): ValidationErrors | null {
+  const start = control.parent?.get('startDate')?.value;
+  return control.value && start && control.value < start ? { beforeStart: true } : null;
 }
 
+/** US-305: registro de tratamientos y medicamentos prescritos dentro del detalle de la mascota. */
 @Component({
   selector: 'app-tratamientos-medicamentos',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+  ],
   templateUrl: './tratamientos-medicamentos.component.html',
-  styleUrl: './tratamientos-medicamentos.component.scss'
+  styleUrl: './tratamientos-medicamentos.component.scss',
 })
-export class TratamientosMedicamentosComponent implements OnChanges {
-  private readonly http = inject(HttpClient);
-  private readonly cdr = inject(ChangeDetectorRef);
-  private readonly baseUrl = 'http://localhost:5231/api/medical-records';
+export class TratamientosMedicamentosComponent {
+  private readonly service = inject(TreatmentService);
+  private readonly records = inject(MedicalRecordService);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly fb = inject(NonNullableFormBuilder);
 
-  @Input({ required: true }) petId!: number;
+  readonly petId = input.required<number>();
 
-  records: MedicalRecordDto[] = [];
-  loading = false;
-  saving = false;
-  errorMessage = '';
+  protected readonly newConsultation = NEW_CONSULTATION;
+  protected readonly format = formatDate;
+  protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
+  protected readonly saving = signal(false);
+  protected readonly consultations = signal<MedicalRecord[]>([]);
+  protected readonly treatments = signal<Treatment[]>([]);
 
-  editingId: number | null = null;
-  updating = false;
-  editForm = {
-    date: '',
-    diagnosis: '',
-    treatment: '',
-    notes: ''
-  };
+  protected readonly form = this.fb.group({
+    medicalRecordId: [NEW_CONSULTATION],
+    diagnosis: ['', [Validators.required, NOT_BLANK]],
+    name: ['', [Validators.required, NOT_BLANK]],
+    instructions: ['', [Validators.required, NOT_BLANK]],
+    startDate: [toIsoDate(new Date()), Validators.required],
+    endDate: ['', notBeforeStart],
+  });
 
-  form = {
-    petId: 0,
-    date: new Date().toISOString().split('T')[0],
-    diagnosis: '',
-    treatment: '',
-    notes: ''
-  };
+  constructor() {
+    const { medicalRecordId, diagnosis, startDate, endDate } = this.form.controls;
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['petId'] && this.petId) {
-      this.form.petId = Number(this.petId);
-      this.errorMessage = '';
-      this.editingId = null;
-      this.records = this.readFromStorage(Number(this.petId));
-      this.cdr.detectChanges();
-    }
+    // El diagnóstico solo se pide cuando se va a crear la consulta.
+    medicalRecordId.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((id) => (id === NEW_CONSULTATION ? diagnosis.enable() : diagnosis.disable()));
+    startDate.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => endDate.updateValueAndValidity());
+
+    // El detalle reutiliza este componente al cambiar de mascota.
+    toObservable(this.petId)
+      .pipe(
+        tap(() => this.reset()),
+        switchMap((petId) =>
+          forkJoin({
+            consultations: this.records.getByPet(petId),
+            treatments: this.service.getByPet(petId),
+          }).pipe(
+            map((data) => ({ status: 'ready' as const, ...data })),
+            // El interceptor ya muestra el mensaje del servidor.
+            catchError(() =>
+              of({ status: 'error' as const, consultations: [], treatments: [] }),
+            ),
+            startWith({ status: 'loading' as const, consultations: [], treatments: [] }),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ status, consultations, treatments }) => {
+        this.consultations.set(consultations);
+        this.treatments.set(treatments);
+        this.status.set(status);
+      });
   }
 
-  private storageKey(petId: number): string {
-    return `veterinaria_uvita_medical_records_pet_${petId}`;
+  protected consultationLabel(record: MedicalRecord): string {
+    return `${formatDate(record.date)}: ${record.diagnosis}`;
   }
 
-  private readFromStorage(petId: number): MedicalRecordDto[] {
-    try {
-      const raw = localStorage.getItem(this.storageKey(petId));
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-
-  private saveToStorage(petId: number, items: MedicalRecordDto[]): void {
-    try {
-      localStorage.setItem(this.storageKey(petId), JSON.stringify(items));
-    } catch {
-      // Ignorar errores de cuota o almacenamiento
-    }
-  }
-
-  private setError(msg: string): void {
-    Promise.resolve().then(() => {
-      this.errorMessage = msg;
-      this.cdr.detectChanges();
-    });
-  }
-
-  private toDateInputValue(dateStr?: string | null): string {
-    if (!dateStr) return new Date().toISOString().split('T')[0];
-    return String(dateStr).slice(0, 10);
-  }
-
-  createTreatment(): void {
-    const currentPetId = Number(this.petId);
-    if (!currentPetId || !this.form.diagnosis.trim()) {
-      this.setError('El diagnóstico / motivo es obligatorio.');
+  protected save(formDirective: FormGroupDirective): void {
+    if (this.form.invalid || this.saving()) {
+      this.form.markAllAsTouched();
       return;
     }
 
-    this.saving = true;
-    this.errorMessage = '';
-    this.cdr.detectChanges();
+    const petId = this.petId();
+    const value = this.form.getRawValue();
+    this.saving.set(true);
 
-    const payload = {
-      petId: currentPetId,
-      date: this.form.date ? new Date(`${this.form.date}T12:00:00`).toISOString() : new Date().toISOString(),
-      diagnosis: this.form.diagnosis.trim(),
-      treatment: this.form.treatment?.trim() || null,
-      notes: this.form.notes?.trim() || null
-    };
-
-    this.http
-      .post<MedicalRecordDto>(this.baseUrl, payload)
+    this.consultationId(petId)
       .pipe(
-        finalize(() => {
-          this.saving = false;
-          this.cdr.detectChanges();
-        })
+        switchMap((medicalRecordId) =>
+          this.service.create(petId, {
+            medicalRecordId,
+            name: value.name.trim(),
+            instructions: value.instructions.trim(),
+            startDate: value.startDate,
+            // El tratamiento sigue activo durante todo su último día.
+            endDate: value.endDate ? `${value.endDate}T23:59:59` : null,
+          }),
+        ),
       )
       .subscribe({
         next: (created) => {
-          this.records = [created, ...this.records];
-          this.saveToStorage(currentPetId, this.records);
-          this.form = {
-            petId: currentPetId,
-            date: new Date().toISOString().split('T')[0],
-            diagnosis: '',
-            treatment: '',
-            notes: ''
-          };
-          this.cdr.detectChanges();
-        },
-        error: () => {
-          this.setError('No se pudo guardar el tratamiento.');
-        }
-      });
-  }
+          this.saving.set(false);
+          this.snackBar.open('Tratamiento registrado.', 'Cerrar', { duration: 4000 });
+          if (petId !== this.petId()) return;
 
-  startEdit(item: MedicalRecordDto): void {
-    this.errorMessage = '';
-    this.editingId = item.id;
-    this.editForm = {
-      date: this.toDateInputValue(item.date),
-      diagnosis: item.diagnosis || '',
-      treatment: item.treatment || '',
-      notes: item.notes || ''
-    };
-    this.cdr.detectChanges();
-  }
-
-  cancelEdit(): void {
-    this.editingId = null;
-    this.errorMessage = '';
-    this.cdr.detectChanges();
-  }
-
-  updateRecord(id: number): void {
-    const currentPetId = Number(this.petId);
-    if (!currentPetId || !this.editForm.diagnosis.trim()) {
-      this.setError('El diagnóstico / motivo es obligatorio.');
-      return;
-    }
-
-    this.updating = true;
-    this.errorMessage = '';
-    this.cdr.detectChanges();
-
-    const isoDate = this.editForm.date
-      ? new Date(`${this.editForm.date}T12:00:00`).toISOString()
-      : new Date().toISOString();
-
-    const payload = {
-      petId: currentPetId,
-      date: isoDate,
-      diagnosis: this.editForm.diagnosis.trim(),
-      treatment: this.editForm.treatment?.trim() || null,
-      notes: this.editForm.notes?.trim() || null
-    };
-
-    this.http
-      .put<void>(`${this.baseUrl}/${id}`, payload)
-      .pipe(
-        finalize(() => {
-          this.updating = false;
-          this.cdr.detectChanges();
-        })
-      )
-      .subscribe({
-        next: () => {
-          this.records = this.records.map((r) =>
-            r.id === id
-              ? {
-                  ...r,
-                  petId: currentPetId,
-                  date: isoDate,
-                  diagnosis: payload.diagnosis,
-                  treatment: payload.treatment,
-                  notes: payload.notes
-                }
-              : r
+          this.treatments.update((list) =>
+            [created, ...list].sort((a, b) => b.startDate.localeCompare(a.startDate)),
           );
-          this.saveToStorage(currentPetId, this.records);
-          this.editingId = null;
-          this.cdr.detectChanges();
+          formDirective.resetForm({
+            medicalRecordId: created.medicalRecordId,
+            diagnosis: '',
+            name: '',
+            instructions: '',
+            startDate: toIsoDate(new Date()),
+            endDate: '',
+          });
         },
-        error: () => {
-          this.setError('No se pudo actualizar el tratamiento.');
-        }
+        // Se conserva lo escrito para reintentar.
+        error: () => this.saving.set(false),
       });
   }
 
-  deleteRecord(id: number): void {
-    const currentPetId = Number(this.petId);
-    this.errorMessage = '';
-    this.http.delete(`${this.baseUrl}/${id}`).subscribe({
-      next: () => {
-        this.records = this.records.filter((r) => r.id !== id);
-        if (this.editingId === id) {
-          this.editingId = null;
-        }
-        if (currentPetId) {
-          this.saveToStorage(currentPetId, this.records);
-        }
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        this.setError('No se pudo eliminar el registro.');
-      }
-    });
+  /** La consulta elegida, o la que se crea en este momento. */
+  private consultationId(petId: number): Observable<number> {
+    const { medicalRecordId, diagnosis, startDate } = this.form.getRawValue();
+    if (medicalRecordId !== NEW_CONSULTATION) return of(medicalRecordId);
+
+    const today = toIsoDate(new Date());
+    return this.records
+      .create({
+        petId,
+        date: startDate < today ? startDate : today,
+        diagnosis: diagnosis.trim(),
+      })
+      .pipe(
+        tap((record) => {
+          if (petId !== this.petId()) return;
+          // Queda seleccionada: si falla el tratamiento, el reintento no la duplica.
+          this.consultations.update((list) => [record, ...list]);
+          this.form.controls.medicalRecordId.setValue(record.id);
+        }),
+        map((record) => record.id),
+      );
+  }
+
+  private reset(): void {
+    this.saving.set(false);
+    this.form.reset();
   }
 }

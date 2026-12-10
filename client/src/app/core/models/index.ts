@@ -110,6 +110,7 @@ export interface Treatment {
   petId: number;
   medicalRecordId: number;
 }
+export type TreatmentRequest = Omit<Treatment, 'id' | 'petId'>;
 
 // US-311. Evento de la línea de tiempo del paciente.
 export type TimelineEventType =

@@ -257,6 +257,41 @@ namespace VeterinariaUvita.Api.Data.Migrations
                     b.ToTable("Pets");
                 });
 
+            modelBuilder.Entity("VeterinariaUvita.Api.Models.PetFollowUp", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("FollowUpDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PetId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PetId", "Status", "FollowUpDate");
+
+                    b.ToTable("PetFollowUps");
+                });
+
             modelBuilder.Entity("VeterinariaUvita.Api.Models.Treatment", b =>
                 {
                     b.Property<int>("Id")
@@ -487,6 +522,17 @@ namespace VeterinariaUvita.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("VeterinariaUvita.Api.Models.PetFollowUp", b =>
+                {
+                    b.HasOne("VeterinariaUvita.Api.Models.Pet", "Pet")
+                        .WithMany()
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Pet");
                 });
 
             modelBuilder.Entity("VeterinariaUvita.Api.Models.Treatment", b =>

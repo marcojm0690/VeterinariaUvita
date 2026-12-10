@@ -41,10 +41,20 @@ public class ClinicalSummaryController(AppDbContext db) : ControllerBase
             .Select(record => new ClinicalSummaryConsultation(record.Diagnosis, record.Date))
             .ToListAsync(cancellationToken);
 
+        var vaccines = await db.Vaccinations
+            .AsNoTracking()
+            .Where(vaccination => vaccination.PetId == petId)
+            .OrderByDescending(vaccination => vaccination.ApplicationDate)
+            .ThenByDescending(vaccination => vaccination.Id)
+            .Select(vaccination => new ClinicalSummaryVaccine(
+                vaccination.VaccineName,
+                vaccination.ApplicationDate))
+            .ToListAsync(cancellationToken);
+
         return Ok(new ClinicalSummaryResponse(
             [],
             [],
-            [],
+            vaccines,
             activeTreatments,
             recentConsultations));
     }

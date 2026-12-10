@@ -6,6 +6,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { formatDate, toIsoDate } from '../../core/dates';
+import { catchError, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
 
 interface FollowUpItem {
   id: number;

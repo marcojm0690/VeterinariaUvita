@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+﻿import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -6,19 +6,19 @@ import { RouterLink } from '@angular/router';
 import { Owner, Pet } from '../../core/models';
 import { OwnerService } from '../../core/services/owner.service';
 import { PetService } from '../../core/services/pet.service';
+import { TratamientosMedicamentosComponent } from '../../components/tratamientos-medicamentos/tratamientos-medicamentos.component';
 import { ClinicalEvolutions } from './clinical-evolutions';
+import { PetFollowUps } from './pet-follow-ups';
 
-// Convierte "2020-05-14" en una fecha local (evita que se corra un día por la zona horaria).
 function parseFecha(valor: string): Date | null {
   const [anio, mes, dia] = valor.substring(0, 10).split('-').map(Number);
   if (!anio || !mes || !dia) return null;
   return new Date(anio, mes - 1, dia);
 }
 
-// Este componente muestra todos los datos de una mascota y de su propietario.
 @Component({
   selector: 'app-pet-detail',
-  imports: [MatButtonModule, MatIconModule, RouterLink, ClinicalEvolutions],
+  imports: [MatButtonModule, MatIconModule, RouterLink, ClinicalEvolutions, PetFollowUps, TratamientosMedicamentosComponent],
   template: `
     <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
       <symbol id="vet-paw" viewBox="0 0 64 64">
@@ -33,19 +33,33 @@ function parseFecha(valor: string): Date | null {
     <section class="card">
       <header class="header">
         <div class="badge" aria-hidden="true">
-          <svg width="28" height="28" viewBox="0 0 64 64" fill="currentColor"><use href="#vet-paw" /></svg>
+          <svg width="28" height="28" viewBox="0 0 64 64" fill="currentColor">
+            <use href="#vet-paw" />
+          </svg>
         </div>
         <div class="titles">
           <h1>{{ pet()?.name ?? 'Detalle de mascota' }}</h1>
-          <p class="subtitle">Información de la mascota y de su propietario</p>
+          <p class="subtitle">InformaciÃ³n de la mascota y de su propietario</p>
         </div>
       </header>
 
       <div class="body">
+        @if (!id()) {
+          <div class="selector">
+            <label for="mascota">Mascota:</label>
+            <select #seleccion id="mascota" (change)="consultar(seleccion.value)">
+              <option value="">Seleccione una mascota</option>
+              @for (m of mascotas(); track m.id) {
+                <option [value]="m.id" [selected]="pet()?.id === m.id">{{ m.name }}</option>
+              }
+            </select>
+          </div>
+        }
+
         @if (noEncontrada()) {
-          <p class="message">No se encontró la mascota solicitada.</p>
+          <p class="message">No se encontrÃ³ la mascota solicitada.</p>
         } @else if (!pet()) {
-          <p class="message">Cargando...</p>
+          <p class="message">{{ id() ? 'Cargando...' : 'Seleccione una mascota para consultar sus datos.' }}</p>
         } @else {
           @let p = pet()!;
 
@@ -66,8 +80,8 @@ function parseFecha(valor: string): Date | null {
             <dl class="grid">
               <div><dt>Nombre</dt><dd>{{ p.ownerName || 'Sin registrar' }}</dd></div>
               <div>
-                <dt>Teléfono</dt>
-                <dd>{{ propietario()?.phone || 'Sin teléfono' }}</dd>
+                <dt>TelÃ©fono</dt>
+                <dd>{{ propietario()?.phone || 'Sin telÃ©fono' }}</dd>
               </div>
               <div>
                 <dt>Correo</dt>
@@ -76,14 +90,55 @@ function parseFecha(valor: string): Date | null {
             </dl>
           </div>
 
+          <section class="group" aria-labelledby="vaccination-title">
+            <h2 id="vaccination-title" class="section-label">Registrar vacuna aplicada</h2>
+            <p>Paciente: <strong>{{ p.name }}</strong></p>
+
+            <form
+              #vaccinationForm
+              (submit)="$event.preventDefault(); guardarVacuna(p.id, vaccinationForm, vaccineName.value, vaccineDate.value, vaccineNotes.value)"
+            >
+              <fieldset [disabled]="guardandoVacuna()">
+                <div>
+                  <label for="vaccine-name">Nombre o tipo de vacuna</label>
+                  <input #vaccineName id="vaccine-name" type="text" required />
+                </div>
+
+                <div>
+                  <label for="vaccination-date">Fecha de aplicaciÃ³n</label>
+                  <input #vaccineDate id="vaccination-date" type="date" required />
+                </div>
+
+                <div>
+                  <label for="vaccination-notes">Observaciones</label>
+                  <textarea #vaccineNotes id="vaccination-notes" rows="3"></textarea>
+                </div>
+
+                <button mat-flat-button type="submit">
+                  {{ guardandoVacuna() ? 'Guardandoâ€¦' : 'Guardar vacuna' }}
+                </button>
+              </fieldset>
+
+              <p role="status">{{ mensajeVacuna() }}</p>
+            </form>
+          </section>
+
           <app-clinical-evolutions [petId]="p.id" />
-        }
+          <section class="group" aria-labelledby="treatments-title">
+            <h2 id="treatments-title" class="section-label">Tratamientos y medicamentos</h2>
+            <app-tratamientos-medicamentos [petId]="p.id" [petName]="p.name + ' (' + p.species + ')'" [ownerName]="p.ownerName || 'Sin registrar'" />
+          </section>
+          <app-pet-follow-ups [patientName]="p.name" [petName]="p.name + ' (' + p.species + ')'" [ownerName]="p.ownerName || 'Sin registrar'" />
+}
 
         <div class="actions">
           <a mat-button routerLink="/pets"><mat-icon>arrow_back</mat-icon>Volver a la lista</a>
           @if (pet(); as p) {
             <a mat-button [routerLink]="['/pets', p.id, 'summary']">
-              <mat-icon>summarize</mat-icon>Resumen clínico
+              <mat-icon>summarize</mat-icon>Resumen clÃ­nico
+            </a>
+            <a mat-button [routerLink]="['/pets', p.id, 'timeline']">
+              <mat-icon>timeline</mat-icon>EvoluciÃ³n cronolÃ³gica
             </a>
             <a mat-flat-button [routerLink]="['/pets', p.id]"><mat-icon>edit</mat-icon>Editar</a>
           }
@@ -179,6 +234,7 @@ function parseFecha(valor: string): Date | null {
       text-transform: uppercase;
       color: var(--vet-muted);
     }
+
     .section-label::before {
       content: '';
       width: 8px;
@@ -187,6 +243,7 @@ function parseFecha(valor: string): Date | null {
       opacity: 0.75;
       transform: rotate(45deg);
     }
+
     .section-label::after {
       content: '';
       flex: 1;
@@ -234,6 +291,43 @@ function parseFecha(valor: string): Date | null {
       border-radius: 999px;
     }
 
+    fieldset {
+      display: grid;
+      gap: 12px;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    fieldset label {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--vet-ink);
+    }
+
+    fieldset input,
+    fieldset textarea {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 420px;
+      padding: 8px;
+      border: 1px solid var(--vet-line);
+      font: inherit;
+    }
+
+    fieldset button {
+      justify-self: start;
+    }
+
+    .selector select {
+      min-width: 220px;
+      margin-left: 10px;
+      padding: 8px;
+      border: 1px solid var(--vet-line);
+      font: inherit;
+    }
+
     .actions {
       display: flex;
       gap: 10px;
@@ -256,9 +350,11 @@ function parseFecha(valor: string): Date | null {
         padding-left: 22px;
         padding-right: 22px;
       }
+
       .grid {
         grid-template-columns: 1fr;
       }
+
       h1 {
         font-size: 1.5rem;
       }
@@ -269,14 +365,15 @@ export class PetDetail implements OnInit {
   private readonly petService = inject(PetService);
   private readonly ownerService = inject(OwnerService);
 
-  // El ID de la mascota llega desde la ruta (/pets/:id/details).
   readonly id = input<string>();
+  protected readonly mascotas = signal<Pet[]>([]);
 
   protected readonly pet = signal<Pet | null>(null);
   protected readonly propietario = signal<Owner | null>(null);
   protected readonly noEncontrada = signal(false);
+  protected readonly guardandoVacuna = signal(false);
+  protected readonly mensajeVacuna = signal('');
 
-  // Fecha de nacimiento en formato legible, por ejemplo "14 de mayo de 2020".
   protected readonly nacimiento = computed(() => {
     const valor = this.pet()?.birthDate;
     const fecha = valor ? parseFecha(valor) : null;
@@ -285,20 +382,19 @@ export class PetDetail implements OnInit {
       : 'Sin registrar';
   });
 
-  // Edad calculada a partir de la fecha de nacimiento.
   protected readonly edad = computed(() => {
     const valor = this.pet()?.birthDate;
     const fecha = valor ? parseFecha(valor) : null;
     if (!fecha) return 'Sin registrar';
 
     const hoy = new Date();
-    let meses = (hoy.getFullYear() - fecha.getFullYear()) * 12 + (hoy.getMonth() - fecha.getMonth());
+    let meses = (hoy.getFullYear() - fecha.getFullYear()) * 12 + hoy.getMonth() - fecha.getMonth();
     if (hoy.getDate() < fecha.getDate()) meses--;
     if (meses < 0) return 'Sin registrar';
 
     const anios = Math.floor(meses / 12);
     const resto = meses % 12;
-    const textoAnios = `${anios} ${anios === 1 ? 'año' : 'años'}`;
+    const textoAnios = `${anios} ${anios === 1 ? 'aÃ±o' : 'aÃ±os'}`;
     const textoMeses = `${resto} ${resto === 1 ? 'mes' : 'meses'}`;
 
     if (anios === 0) return textoMeses;
@@ -308,23 +404,82 @@ export class PetDetail implements OnInit {
   ngOnInit(): void {
     const idMascota = this.id();
     if (!idMascota) {
-      this.noEncontrada.set(true);
+      this.petService.getAll().subscribe({
+        next: (datos) => this.mascotas.set(datos),
+        error: () => this.noEncontrada.set(true),
+      });
       return;
     }
 
-    // Buscamos la mascota y, cuando llega, buscamos los datos de contacto de su dueño.
-    this.petService.getById(Number(idMascota)).subscribe({
+    this.cargar(Number(idMascota));
+  }
+
+  protected consultar(valor: string): void {
+    const idMascota = Number(valor);
+    this.pet.set(null);
+    this.propietario.set(null);
+    this.noEncontrada.set(false);
+    this.mensajeVacuna.set('');
+    if (Number.isInteger(idMascota) && idMascota > 0) {
+      this.cargar(idMascota);
+    }
+  }
+
+  private cargar(idMascota: number): void {
+    this.petService.getById(idMascota).subscribe({
       next: (mascota) => {
         this.pet.set(mascota);
 
-        this.ownerService
-          .getAll()
-          .subscribe((duenos) =>
-            this.propietario.set(duenos.find((d) => d.id === mascota.ownerId) ?? null)
-          );
+        this.ownerService.getAll().subscribe((duenos) => {
+          this.propietario.set(duenos.find((dueno) => dueno.id === mascota.ownerId) ?? null);
+        });
       },
-      error: () => this.noEncontrada.set(true)
+      error: () => this.noEncontrada.set(true),
     });
   }
+
+  protected guardarVacuna(
+    petId: number,
+    form: HTMLFormElement,
+    nombre: string,
+    fecha: string,
+    observaciones: string,
+  ): void {
+    if (this.guardandoVacuna()) return;
+
+    const name = nombre.trim();
+    if (!name || !fecha) {
+      this.mensajeVacuna.set('IngresÃ¡ el nombre de la vacuna y la fecha de aplicaciÃ³n.');
+      return;
+    }
+
+    const notes = observaciones.trim();
+    this.mensajeVacuna.set('');
+    this.guardandoVacuna.set(true);
+
+    this.petService
+      .registerVaccination(petId, {
+        name,
+        date: fecha,
+        ...(notes ? { notes } : {}),
+      })
+      .subscribe({
+        next: () => {
+          form.reset();
+          this.guardandoVacuna.set(false);
+          this.mensajeVacuna.set('Vacuna registrada correctamente.');
+        },
+        error: () => {
+          this.guardandoVacuna.set(false);
+          this.mensajeVacuna.set('No se pudo registrar la vacuna. IntentÃ¡ de nuevo.');
+        },
+      });
+  }
 }
+
+
+
+
+
+
 

@@ -73,3 +73,57 @@ export interface ClinicalSummary {
   activeTreatments: { name: string; instructions: string; startDate: string }[];
   recentConsultations: { diagnosis: string; date: string }[];
 }
+
+// US-302. API: GET /api/pets/{petId}/vital-signs
+export interface VitalSign {
+  id: number;
+  date: string;
+  weightKg: number;
+  temperatureC: number;
+  heartRate: number;
+  respiratoryRate: number;
+  notes?: string | null;
+  petId: number;
+  medicalRecordId: number;
+}
+
+// US-303. API: GET /api/pets/{petId}/vaccinations
+export interface Vaccination {
+  id: number;
+  vaccineName: string;
+  applicationDate: string;
+  lotNumber?: string | null;
+  nextDoseDate?: string | null;
+  notes?: string | null;
+  petId: number;
+  medicalRecordId?: number | null;
+  veterinarianId?: number | null;
+}
+
+// US-305. API: GET /api/pets/{petId}/treatments
+export interface Treatment {
+  id: number;
+  name: string;
+  instructions: string;
+  startDate: string;
+  endDate?: string | null;
+  petId: number;
+  medicalRecordId: number;
+}
+export type TreatmentRequest = Omit<Treatment, 'id' | 'petId'>;
+
+// US-311. Evento de la línea de tiempo del paciente.
+export type TimelineEventType =
+  | 'consultation'
+  | 'evolution'
+  | 'vaccination'
+  | 'treatment'
+  | 'vital-sign';
+
+export interface TimelineEvent {
+  id: string;
+  type: TimelineEventType;
+  date: string;
+  title: string;
+  description?: string | null;
+}

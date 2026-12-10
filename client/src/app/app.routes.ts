@@ -26,6 +26,10 @@ export const routes: Routes = [
         path: ':id/summary',
         loadComponent: () => import('./features/pets/clinical-summary').then((m) => m.ClinicalSummaryPage),
       },
+      {
+        path: ':id/timeline',
+        loadComponent: () => import('./features/pets/clinical-timeline').then((m) => m.ClinicalTimelinePage),
+      },
     ],
   },
   {

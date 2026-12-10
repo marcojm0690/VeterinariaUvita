@@ -3,11 +3,6 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-
-@Component({
-  selector: 'app-pet-follow-ups',
-  imports: [MatButtonModule, MatIconModule],
 import { catchError, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';

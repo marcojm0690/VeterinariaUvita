@@ -1,159 +1,76 @@
-﻿<div class="treatments-panel">
-  <div class="section-head">
-    <h3>Tratamientos y medicamentos</h3>
-    <span class="count">{{ records.length }}</span>
-  </div>
+@switch (status()) {
+  @case ('loading') {
+    <p class="note">Cargando tratamientos...</p>
+  }
+  @case ('error') {
+    <p class="note" role="alert">
+      No se pudieron cargar los tratamientos. Intente de nuevo más tarde.
+    </p>
+  }
+  @default {
+    <form [formGroup]="form" #formDirective="ngForm" (ngSubmit)="save(formDirective)">
+      <mat-form-field class="wide">
+        <mat-label>Consulta</mat-label>
+        <mat-select formControlName="medicalRecordId">
+          <mat-option [value]="newConsultation">Nueva consulta</mat-option>
+          @for (c of consultations(); track c.id) {
+            <mat-option [value]="c.id">{{ consultationLabel(c) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
 
-  <p *ngIf="errorMessage" class="error">{{ errorMessage }}</p>
+      @if (form.controls.diagnosis.enabled) {
+        <mat-form-field class="wide">
+          <mat-label>Diagnóstico / motivo</mat-label>
+          <input matInput formControlName="diagnosis" maxlength="500" />
+          <mat-error>Indique el diagnóstico o motivo.</mat-error>
+        </mat-form-field>
+      }
 
-  <form (ngSubmit)="createTreatment()" class="treatment-form">
-    <div class="form-grid">
-      <div class="field">
-        <label for="diag_{{ petId }}">Diagnóstico / motivo</label>
-        <input
-          id="diag_{{ petId }}"
-          type="text"
-          name="diagnosis"
-          [(ngModel)]="form.diagnosis"
-          placeholder="Diagnóstico / motivo"
-          required
-        />
-      </div>
+      <mat-form-field class="wide">
+        <mat-label>Tratamiento / medicamento</mat-label>
+        <input matInput formControlName="name" maxlength="200" />
+        <mat-error>Indique el tratamiento o medicamento.</mat-error>
+      </mat-form-field>
 
-      <div class="field">
-        <label for="treat_{{ petId }}">Tratamiento / medicamento</label>
-        <input
-          id="treat_{{ petId }}"
-          type="text"
-          name="treatment"
-          [(ngModel)]="form.treatment"
-          placeholder="Tratamiento / medicamento"
-        />
-      </div>
+      <mat-form-field class="wide">
+        <mat-label>Indicaciones</mat-label>
+        <textarea matInput rows="3" formControlName="instructions" maxlength="2000"></textarea>
+        <mat-error>Escriba las indicaciones.</mat-error>
+      </mat-form-field>
 
-      <div class="field">
-        <label for="date_{{ petId }}">Fecha</label>
-        <input
-          id="date_{{ petId }}"
-          type="date"
-          name="date"
-          [(ngModel)]="form.date"
-        />
-      </div>
+      <mat-form-field>
+        <mat-label>Fecha de inicio</mat-label>
+        <input matInput type="date" formControlName="startDate" />
+        <mat-error>Indique la fecha de inicio.</mat-error>
+      </mat-form-field>
 
-      <div class="field">
-        <label for="notes_{{ petId }}">Notas</label>
-        <input
-          id="notes_{{ petId }}"
-          type="text"
-          name="notes"
-          [(ngModel)]="form.notes"
-          placeholder="Notas"
-        />
-      </div>
-    </div>
+      <mat-form-field>
+        <mat-label>Fecha de fin (opcional)</mat-label>
+        <input matInput type="date" formControlName="endDate" />
+        <mat-error>No puede ser anterior al inicio.</mat-error>
+      </mat-form-field>
 
-    <button class="submit-btn" type="submit" [disabled]="saving">
-      {{ saving ? 'Guardando...' : 'Agregar' }}
-    </button>
-  </form>
+      <button mat-flat-button type="submit" [disabled]="saving()">
+        {{ saving() ? 'Guardando...' : 'Registrar tratamiento' }}
+      </button>
+    </form>
 
-  <p *ngIf="loading" class="empty">Cargando tratamientos...</p>
-
-  <ul *ngIf="!loading && records.length > 0" class="record-list">
-    <li *ngFor="let item of records" class="record-card">
-      <div *ngIf="editingId !== item.id; else editBlock">
-        <div class="record-top">
-          <div>
-            <div *ngIf="petName || ownerName" class="card-pet-meta">
-              <span *ngIf="petName"><strong>Mascota:</strong> {{ petName }}</span>
-              <span *ngIf="petName && ownerName">·</span>
-              <span *ngIf="ownerName"><strong>Dueño:</strong> {{ ownerName }}</span>
-            </div>
-
-            <strong class="record-title">Tratamientos y medicamentos</strong>
-
-            <div class="record-subline">
-              <span class="pill">Diagnóstico / motivo: {{ item.diagnosis }}</span>
-            </div>
-
-            <div *ngIf="item.treatment" class="record-subline">
-              <span class="badge">Tratamiento / medicamento: {{ item.treatment }}</span>
-            </div>
-          </div>
-
-          <div class="card-actions">
-            <button class="edit-btn" type="button" (click)="startEdit(item)">Editar</button>
-            <button class="delete-btn" type="button" (click)="deleteRecord(item.id)">Eliminar</button>
-          </div>
-        </div>
-
-        <div *ngIf="item.date" class="record-dates">
-          <span class="date-badge">Fecha: {{ item.date | date:'longDate':'':'es-CR' }}</span>
-        </div>
-
-        <div *ngIf="item.notes" class="sub-box">
-          <span class="sub-label">Notas</span>
-          <p class="sub-text">{{ item.notes }}</p>
-        </div>
-      </div>
-
-      <ng-template #editBlock>
-        <div class="edit-treatment-form">
-          <div class="form-grid">
-            <div class="field">
-              <label>Diagnóstico / motivo</label>
-              <input
-                type="text"
-                name="editDiagnosis_{{ item.id }}"
-                [(ngModel)]="editForm.diagnosis"
-                placeholder="Diagnóstico / motivo"
-                required
-              />
-            </div>
-
-            <div class="field">
-              <label>Tratamiento / medicamento</label>
-              <input
-                type="text"
-                name="editTreatment_{{ item.id }}"
-                [(ngModel)]="editForm.treatment"
-                placeholder="Tratamiento / medicamento"
-              />
-            </div>
-
-            <div class="field">
-              <label>Fecha</label>
-              <input
-                type="date"
-                name="editDate_{{ item.id }}"
-                [(ngModel)]="editForm.date"
-              />
-            </div>
-
-            <div class="field">
-              <label>Notas</label>
-              <input
-                type="text"
-                name="editNotes_{{ item.id }}"
-                [(ngModel)]="editForm.notes"
-                placeholder="Notas"
-              />
-            </div>
-          </div>
-
-          <div class="edit-actions">
-            <button class="submit-btn" type="button" (click)="updateRecord(item.id)" [disabled]="updating">
-              {{ updating ? 'Actualizando...' : 'Guardar' }}
-            </button>
-            <button class="cancel-btn" type="button" (click)="cancelEdit()" [disabled]="updating">
-              Cancelar
-            </button>
-          </div>
-        </div>
-      </ng-template>
-    </li>
-  </ul>
-
-  <p *ngIf="!loading && records.length === 0" class="empty">Sin tratamientos registrados.</p>
-</div>
+    <ul>
+      @for (t of treatments(); track t.id) {
+        <li>
+          <strong>{{ t.name }}</strong>
+          <p>{{ t.instructions }}</p>
+          <small>
+            Desde {{ format(t.startDate) }}
+            @if (t.endDate) {
+              hasta {{ format(t.endDate) }}
+            }
+          </small>
+        </li>
+      } @empty {
+        <li class="note">Sin tratamientos registrados.</li>
+      }
+    </ul>
+  }
+}

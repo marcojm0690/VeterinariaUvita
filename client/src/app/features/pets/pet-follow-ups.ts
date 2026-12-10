@@ -3,6 +3,11 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+
+@Component({
+  selector: 'app-pet-follow-ups',
+  imports: [MatButtonModule, MatIconModule],
 import { catchError, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
@@ -26,8 +31,7 @@ const loading: PendingFollowUps = { items: [], loading: true, failed: false };
   imports: [FormsModule, MatButtonModule],
   template: `
     <section aria-labelledby="follow-ups-title">
-      <h2 id="follow-ups-title">Controles y seguimientos</h2>
-      <p>Paciente: <strong>{{ patientName() }}</strong></p>
+      <h2 id="follow-ups-title" class="section-label">Controles y seguimientos</h2>
 
       <form class="fields" #form="ngForm" (ngSubmit)="save()">
         <label for="follow-up-date">Fecha de seguimiento</label>

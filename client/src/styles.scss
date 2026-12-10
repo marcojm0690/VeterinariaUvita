@@ -1,13 +1,10 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
+
 @use '@angular/material' as mat;
+
 html {
   height: 100%;
 
-  @include mat.theme( ( color: ( primary: mat.$azure-palette, tertiary: mat.$blue-palette, ), typography: Roboto, density: 0, ) );
+  @include mat.theme(( color: ( primary: mat.$azure-palette, tertiary: mat.$blue-palette, ), typography: Roboto, density: 0, ));
 }
 
 *,
@@ -23,25 +20,180 @@ html {
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
   color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
   background-color: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
   margin: 0;
   height: 100%;
 }
-/* You can add global styles to this file, and also import other style files */
 
-/* Impresión y "Guardar como PDF": solo el contenido de la página, sin barra ni menú. */
+/* Estilos compartidos de los componentes de la ficha de mascota */
+app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) {
+  display: block;
+  color: var(--vet-ink);
+}
+
+  app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) h2 {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 16px;
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--vet-muted);
+  }
+
+    app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) h2::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      background: var(--vet-palm);
+      opacity: 0.75;
+      transform: rotate(45deg);
+    }
+
+    app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) h2::after {
+      content: '';
+      flex: 1;
+      border-top: 1.5px dotted var(--vet-line);
+    }
+
+  app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) h3 {
+    margin: 20px 0 10px;
+    font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--vet-sea-ink);
+  }
+
+  app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) p {
+    margin: 0 0 12px;
+    font-size: 0.92rem;
+    color: var(--vet-muted);
+  }
+
+  app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 20px;
+    margin: 0 0 16px;
+    padding: 18px 20px 20px;
+    background: #fcfaf4;
+    border: 1px solid var(--vet-line);
+    border-bottom: 3px solid var(--vet-line);
+    outline: 1.5px dashed var(--vet-line);
+    outline-offset: -6px;
+  }
+
+    app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) form > :is(p, button, textarea, .wide) {
+      grid-column: 1 / -1;
+    }
+
+    app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) form > p {
+      margin: 0;
+    }
+
+  app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--vet-muted);
+  }
+
+  app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) :is(input, textarea, select) {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 0.95rem;
+    color: var(--vet-ink);
+    background: var(--vet-sand-light);
+    border: 1px solid var(--vet-line);
+    border-radius: 4px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+    app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) :is(input, textarea, select):hover {
+      border-color: #bfae8a;
+    }
+
+    app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) :is(input, textarea, select):focus {
+      border-color: var(--vet-sea);
+      box-shadow: 0 0 0 3px var(--vet-sea-pale);
+    }
+
+  app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) button:not([mat-button], [mat-flat-button], [mat-icon-button]) {
+    justify-self: start;
+    padding: 9px 18px;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #ffffff;
+    background: var(--vet-sea);
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+    app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) button:not([mat-button], [mat-flat-button], [mat-icon-button]):hover {
+      background: var(--vet-sea-deep);
+    }
+
+  app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) button:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) :is(ul, ol) {
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+    background: #fcfaf4;
+    border: 1px solid var(--vet-line);
+  }
+
+  app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) li {
+    padding: 12px 16px;
+    border-bottom: 1px solid #e9dfc9;
+  }
+
+    app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) li:last-child {
+      border-bottom: none;
+    }
+
+  app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fcfaf4;
+    border: 1px solid var(--vet-line);
+  }
+
+  app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--vet-sea-ink);
+    background: var(--vet-sand);
+    border-bottom: 2px solid var(--vet-sea);
+  }
+
+  app-pet-detail :is( app-tratamientos-medicamentos, app-clinical-evolutions, app-pet-follow-ups ) td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #e9dfc9;
+  }
+
+/* Impresión y Guardar como PDF */
 @media print {
   html,
   body {

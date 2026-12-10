@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VeterinariaUvita.Api.Data;
 using VeterinariaUvita.Api.Dtos;
@@ -28,13 +28,20 @@ public class PetsController(AppDbContext db) : ControllerBase
     [HttpGet("{id:int}/medical-records")]
     public async Task<ActionResult<IEnumerable<MedicalRecordResponse>>> GetMedicalRecords(int id, CancellationToken ct)
     {
-        if (!await db.Pets.AnyAsync(p => p.Id == id, ct)) return NotFound();
+        try
+        {
+            if (!await db.Pets.AnyAsync(p => p.Id == id, ct)) return NotFound();
 
-        return await db.MedicalRecords.AsNoTracking()
-            .Where(m => m.PetId == id)
-            .OrderByDescending(m => m.Date)
-            .Select(m => MedicalRecordsController.ToResponse(m))
-            .ToListAsync(ct);
+            return await db.MedicalRecords.AsNoTracking()
+                .Where(m => m.PetId == id)
+                .OrderByDescending(m => m.Date)
+                .Select(m => MedicalRecordsController.ToResponse(m))
+                .ToListAsync(ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return StatusCode(499);
+        }
     }
 
     [HttpPost]
@@ -90,3 +97,4 @@ public class PetsController(AppDbContext db) : ControllerBase
         new(p.Id, p.Name, p.Species, p.Breed, p.BirthDate, p.WeightKg, p.OwnerId,
             p.Owner is null ? null : $"{p.Owner.FirstName} {p.Owner.LastName}");
 }
+

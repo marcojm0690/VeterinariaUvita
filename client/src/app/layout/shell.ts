@@ -27,5 +27,6 @@ export class Shell {
     { path: '/pets/consulta', label: 'Tratamientos', icon: 'medication', exact: false },
     { path: '/veterinarians', label: 'Veterinarios', icon: 'medical_services', exact: false },
     { path: '/appointments', label: 'Citas', icon: 'event', exact: false },
+    { path: '/tienda', label: 'Tienda', icon: 'storefront', exact: false },
   ];
 }

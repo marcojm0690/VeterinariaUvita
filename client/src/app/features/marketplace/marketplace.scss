@@ -1,0 +1,113 @@
+app-marketplace {
+  display: block;
+  color: var(--vet-ink);
+
+  h1,
+  h2,
+  h3 {
+    font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+    color: var(--vet-sea-ink);
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.9rem;
+  }
+  h2 {
+    margin: 28px 0 12px;
+    font-size: 1.3rem;
+  }
+  h3 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  h3 a {
+    color: inherit;
+  }
+  mat-tab-nav-panel {
+    display: block;
+    padding-top: 20px;
+  }
+
+  .mk-demo,
+  .mk-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+  }
+  .mk-demo {
+    margin: 4px 0 8px;
+    color: var(--vet-muted);
+  }
+  .mk-row.mk-between {
+    justify-content: space-between;
+  }
+  .mk-muted {
+    color: var(--vet-muted);
+    margin: 4px 0;
+  }
+  .mk-error {
+    color: var(--mat-sys-error);
+  }
+  .mk-price {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--vet-sea-deep);
+  }
+
+  .mk-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 16px;
+  }
+  .mk-card {
+    padding: 16px;
+    margin-bottom: 12px;
+    background: #fcfaf4;
+    border: 1px solid var(--vet-line);
+    border-radius: 6px;
+  }
+  .mk-grid .mk-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+  }
+  .mk-grid button {
+    margin-top: auto;
+  }
+
+  .mk-art {
+    display: grid;
+    place-items: center;
+    height: 96px;
+    background: var(--vet-sea-pale);
+    border-radius: 4px;
+    color: var(--vet-sea-deep);
+  }
+  .mk-art mat-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 48px;
+  }
+
+  .mk-chip {
+    padding: 2px 12px;
+    font-weight: 600;
+    background: var(--vet-sand);
+    border: 1px solid var(--vet-line);
+    border-radius: 999px;
+  }
+
+  .mk-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0 16px;
+  }
+  .mk-form .mk-row {
+    grid-column: 1 / -1;
+  }
+  ul {
+    padding-left: 20px;
+  }
+}

@@ -1,0 +1,151 @@
+@if (shop(); as current) {
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Ver como la tienda</mat-label>
+    <mat-select [ngModel]="current.id" (ngModelChange)="choose($event)">
+      @for (s of shops(); track s.id) {
+        <mat-option [value]="s.id">{{ s.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  @if (current.status === 'Suspendida') {
+    <p class="mk-error">Esta tienda está suspendida: sus productos no aparecen en el catálogo.</p>
+  }
+
+  <h2>Pedidos recibidos</h2>
+  @for (order of orders(); track order.id) {
+    <app-order-card [order]="order">
+      <div class="mk-row">
+        @if (store.nextStatus(order.status); as next) {
+          <button mat-flat-button type="button" (click)="store.advance(order.id)">
+            Marcar como {{ next }}
+          </button>
+        }
+        @if (order.status === 'Pendiente' || order.status === 'En preparación') {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Motivo para cancelar</mat-label>
+            <input matInput #reason />
+          </mat-form-field>
+          <button mat-button type="button" (click)="cancelOrder(order.id, reason.value)">
+            Cancelar pedido
+          </button>
+        }
+      </div>
+    </app-order-card>
+  } @empty {
+    <p class="mk-muted">No hay pedidos todavía.</p>
+  }
+
+  <div class="mk-row mk-between">
+    <h2>Productos</h2>
+    @if (current.status === 'Aprobada') {
+      <button mat-stroked-button type="button" (click)="edit()">Nuevo producto</button>
+    }
+  </div>
+
+  @if (editing() !== null) {
+    <form class="mk-card mk-form" [formGroup]="productForm" (ngSubmit)="save()">
+      <mat-form-field>
+        <mat-label>Nombre</mat-label>
+        <input matInput formControlName="name" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Categoría</mat-label>
+        <mat-select formControlName="category">
+          @for (c of categories; track c) {
+            <mat-option [value]="c">{{ c }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Precio (₡)</mat-label>
+        <input matInput type="number" formControlName="price" />
+        <mat-error>Un número entero mayor que cero.</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Existencias</mat-label>
+        <input matInput type="number" formControlName="stock" />
+        <mat-error>Un número entero, cero o más.</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Descripción</mat-label>
+        <input matInput formControlName="description" />
+        <mat-hint>No se permiten medicamentos con receta.</mat-hint>
+      </mat-form-field>
+      <div class="mk-row">
+        <button mat-flat-button type="submit">Guardar</button>
+        <button mat-button type="button" (click)="editing.set(null)">Cerrar</button>
+      </div>
+    </form>
+  }
+
+  @for (p of products(); track p.id) {
+    <div class="mk-card mk-row mk-between">
+      <div>
+        <strong>{{ p.name }}</strong>
+        <div class="mk-muted">
+          {{ money(p.price) }} · {{ p.stock ? p.stock + ' en existencia' : 'Agotado' }}
+          @if (!p.active) {
+            · Publicación inactiva
+          }
+        </div>
+      </div>
+      @if (current.status === 'Aprobada') {
+        <div class="mk-row">
+          <button mat-button type="button" (click)="edit(p)">Editar</button>
+          <button mat-button type="button" (click)="store.setActive(p.id, !p.active)">
+            {{ p.active ? 'Desactivar' : 'Activar' }}
+          </button>
+        </div>
+      }
+    </div>
+  }
+}
+
+<h2>Registrar una tienda nueva</h2>
+@if (store.myApplication(); as mine) {
+  <div class="mk-card">
+    <strong>{{ mine.name }}</strong
+    >: <span class="mk-chip">{{ mine.status }}</span>
+    @if (mine.status === 'Pendiente') {
+      <p class="mk-muted">Apruébala en la pestaña Administración.</p>
+    }
+    @if (mine.reason) {
+      <p>Motivo: {{ mine.reason }}</p>
+    }
+    @if (mine.status === 'Rechazada') {
+      <p>
+        <button mat-button type="button" (click)="resend()">
+          Cargar los datos para corregirlos
+        </button>
+      </p>
+    }
+  </div>
+}
+@if (!store.myApplication() || store.myApplication()?.status === 'Rechazada') {
+  <form class="mk-form" [formGroup]="applicationForm" (ngSubmit)="apply()">
+    <mat-form-field>
+      <mat-label>Nombre de la tienda</mat-label>
+      <input matInput formControlName="name" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Identificación</mat-label>
+      <input matInput formControlName="legalId" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Teléfono</mat-label>
+      <input matInput type="tel" formControlName="phone" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Correo de contacto</mat-label>
+      <input matInput type="email" formControlName="email" />
+      <mat-error>Escribe un correo válido.</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Descripción</mat-label>
+      <input matInput formControlName="description" />
+    </mat-form-field>
+    <div class="mk-row">
+      <button mat-flat-button type="submit">Enviar solicitud</button>
+    </div>
+  </form>
+}

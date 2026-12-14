@@ -1,0 +1,76 @@
+@switch (status()) {
+  @case ('loading') {
+    <p class="note">Cargando tratamientos...</p>
+  }
+  @case ('error') {
+    <p class="note" role="alert">
+      No se pudieron cargar los tratamientos. Intente de nuevo más tarde.
+    </p>
+  }
+  @default {
+    <form [formGroup]="form" #formDirective="ngForm" (ngSubmit)="save(formDirective)">
+      <mat-form-field class="wide">
+        <mat-label>Consulta</mat-label>
+        <mat-select formControlName="medicalRecordId">
+          <mat-option [value]="newConsultation">Nueva consulta</mat-option>
+          @for (c of consultations(); track c.id) {
+            <mat-option [value]="c.id">{{ consultationLabel(c) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      @if (form.controls.diagnosis.enabled) {
+        <mat-form-field class="wide">
+          <mat-label>Diagnóstico / motivo</mat-label>
+          <input matInput formControlName="diagnosis" maxlength="500" />
+          <mat-error>Indique el diagnóstico o motivo.</mat-error>
+        </mat-form-field>
+      }
+
+      <mat-form-field class="wide">
+        <mat-label>Tratamiento / medicamento</mat-label>
+        <input matInput formControlName="name" maxlength="200" />
+        <mat-error>Indique el tratamiento o medicamento.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field class="wide">
+        <mat-label>Indicaciones</mat-label>
+        <textarea matInput rows="3" formControlName="instructions" maxlength="2000"></textarea>
+        <mat-error>Escriba las indicaciones.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Fecha de inicio</mat-label>
+        <input matInput type="date" formControlName="startDate" />
+        <mat-error>Indique la fecha de inicio.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Fecha de fin (opcional)</mat-label>
+        <input matInput type="date" formControlName="endDate" />
+        <mat-error>No puede ser anterior al inicio.</mat-error>
+      </mat-form-field>
+
+      <button mat-flat-button type="submit" [disabled]="saving()">
+        {{ saving() ? 'Guardando...' : 'Registrar tratamiento' }}
+      </button>
+    </form>
+
+    <ul>
+      @for (t of treatments(); track t.id) {
+        <li>
+          <strong>{{ t.name }}</strong>
+          <p>{{ t.instructions }}</p>
+          <small>
+            Desde {{ format(t.startDate) }}
+            @if (t.endDate) {
+              hasta {{ format(t.endDate) }}
+            }
+          </small>
+        </li>
+      } @empty {
+        <li class="note">Sin tratamientos registrados.</li>
+      }
+    </ul>
+  }
+}

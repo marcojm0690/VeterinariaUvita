@@ -6,6 +6,21 @@ import { environment } from '../../../environments/environment';
 import { HANDLES_NOT_FOUND } from '../error.interceptor';
 import { Procedure, ProcedureRequest } from '../models';
 
+// Formato que usa la pantalla features/procedures/procedure-list.ts.
+export interface ProcedureDto {
+  id: number;
+  name: string;
+  date: string;
+  notes?: string | null;
+  petId: number;
+}
+
+export interface CreateProcedureRequest {
+  name: string;
+  date?: string | null;
+  notes?: string | null;
+}
+
 /** US-307: procedimientos veterinarios de una mascota. */
 @Injectable({ providedIn: 'root' })
 export class ProcedureService {
@@ -17,8 +32,12 @@ export class ProcedureService {
     });
   }
 
-  create(petId: number, request: ProcedureRequest): Observable<Procedure> {
+  create(petId: number, request: ProcedureRequest | CreateProcedureRequest): Observable<Procedure> {
     return this.http.post<Procedure>(this.url(petId), request);
+  }
+
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${environment.apiUrl}/procedures/${id}`);
   }
 
   private url(petId: number): string {

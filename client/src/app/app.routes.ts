@@ -26,6 +26,10 @@ export const routes: Routes = [
         path: ':id/summary',
         loadComponent: () => import('./features/pets/clinical-summary').then((m) => m.ClinicalSummaryPage),
       },
+      {
+        path: ':id/timeline',
+        loadComponent: () => import('./features/pets/clinical-timeline').then((m) => m.ClinicalTimelinePage),
+      },
     ],
   },
   {
@@ -35,6 +39,10 @@ export const routes: Routes = [
   {
     path: 'appointments',
     loadComponent: () => import('./features/appointments/appointment-list').then((m) => m.AppointmentList),
+  },
+  {
+    path: 'tienda',
+    loadChildren: () => import('./features/marketplace/marketplace.routes').then((m) => m.marketplaceRoutes),
   },
   { path: '**', redirectTo: '' },
 ];

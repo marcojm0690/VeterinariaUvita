@@ -14,6 +14,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Treatment> Treatments => Set<Treatment>();
     public DbSet<ClinicalDocument> ClinicalDocuments => Set<ClinicalDocument>();
     public DbSet<Mascota> Mascotas => Set<Mascota>();
+    public DbSet<VitalSign> VitalSigns => Set<VitalSign>();
+    public DbSet<Vaccination> Vaccinations => Set<Vaccination>();
+    public DbSet<PetFollowUp> PetFollowUps => Set<PetFollowUp>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -98,6 +101,17 @@ modelBuilder.Entity<Treatment>(e =>
         .OnDelete(DeleteBehavior.Restrict);
 
 });
+
+        modelBuilder.Entity<PetFollowUp>(e =>
+        {
+            e.Property(x => x.Reason).HasMaxLength(500).IsRequired();
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => new { x.PetId, x.Status, x.FollowUpDate });
+            e.HasOne(x => x.Pet)
+                .WithMany()
+                .HasForeignKey(x => x.PetId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         modelBuilder.Entity<ClinicalDocument>(e =>
         {

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+﻿import { Component } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -294,6 +294,7 @@ export class Home {
   protected readonly items = [
     { path: '/owners', label: 'Dueños', icon: 'people' },
     { path: '/pets', label: 'Mascotas', icon: 'pets' },
+    { path: '/pets/consulta', label: 'Tratamientos y edición', icon: 'medication' },
     { path: '/veterinarians', label: 'Veterinarios', icon: 'medical_services' },
     { path: '/appointments', label: 'Citas', icon: 'event' },
   ];

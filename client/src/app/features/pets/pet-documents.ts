@@ -1,6 +1,6 @@
 
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnChanges, SimpleChanges, inject } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges, inject, signal } from '@angular/core';
 import {
   DocumentsService,
   DocumentDto,
@@ -45,23 +45,23 @@ import {
         <button
           type="button"
           (click)="upload()"
-          [disabled]="!selectedFile || uploading">
-          {{ uploading ? 'Subiendo...' : 'Subir documento' }}
+          [disabled]="!selectedFile() || uploading()">
+          {{ uploading() ? 'Subiendo...' : 'Subir documento' }}
         </button>
 
-        <p class="message" *ngIf="message">{{ message }}</p>
+        <p class="message" *ngIf="message()">{{ message() }}</p>
       </div>
 
       <div class="documents-list">
         <h3>Archivos registrados</h3>
 
-        <p *ngIf="loading">Cargando documentos...</p>
+        <p *ngIf="loading()">Cargando documentos...</p>
 
-        <p *ngIf="!loading && documents.length === 0">
+        <p *ngIf="!loading() && documents().length === 0">
           Esta mascota todavía no tiene documentos adjuntos.
         </p>
 
-        <article class="document-item" *ngFor="let doc of documents">
+        <article class="document-item" *ngFor="let doc of documents()">
           <div>
             <strong>{{ doc.fileName }}</strong>
             <p>{{ typeLabel(doc.type) }} · {{ formatSize(doc.sizeBytes) }}</p>
@@ -158,12 +158,15 @@ export class PetDocuments implements OnChanges {
 
   private readonly documentsService = inject(DocumentsService);
 
-  documents: DocumentDto[] = [];
-  selectedFile: File | null = null;
   selectedType: DocumentType = 'Exam';
-  loading = false;
-  uploading = false;
-  message = '';
+
+  // La app no usa zone.js: lo que cambia al llegar una respuesta debe ser un signal
+  // para que la pantalla se actualice.
+  readonly documents = signal<DocumentDto[]>([]);
+  readonly selectedFile = signal<File | null>(null);
+  readonly loading = signal(false);
+  readonly uploading = signal(false);
+  readonly message = signal('');
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['petId'] && this.petId) {
@@ -179,8 +182,8 @@ export class PetDocuments implements OnChanges {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
 
-    this.message = '';
-    this.selectedFile = null;
+    this.message.set('');
+    this.selectedFile.set(null);
 
     if (!file) return;
 
@@ -191,55 +194,56 @@ export class PetDocuments implements OnChanges {
     ];
 
     if (!allowedTypes.includes(file.type)) {
-      this.message = 'Formato no permitido. Seleccione un PDF, JPG o PNG.';
+      this.message.set('Formato no permitido. Seleccione un PDF, JPG o PNG.');
       input.value = '';
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      this.message = 'El archivo supera el tamaño máximo de 5 MB.';
+      this.message.set('El archivo supera el tamaño máximo de 5 MB.');
       input.value = '';
       return;
     }
 
-    this.selectedFile = file;
+    this.selectedFile.set(file);
   }
 
   loadDocuments(): void {
-    this.loading = true;
+    this.loading.set(true);
 
     this.documentsService.getDocuments(this.petId).subscribe({
       next: (documents) => {
-        this.documents = documents;
-        this.loading = false;
+        this.documents.set(documents);
+        this.loading.set(false);
       },
       error: () => {
-        this.message = 'No fue posible cargar los documentos.';
-        this.loading = false;
+        this.message.set('No fue posible cargar los documentos.');
+        this.loading.set(false);
       }
     });
   }
 
   upload(): void {
-    if (!this.selectedFile || this.uploading) return;
+    const file = this.selectedFile();
+    if (!file || this.uploading()) return;
 
-    this.uploading = true;
-    this.message = '';
+    this.uploading.set(true);
+    this.message.set('');
 
     this.documentsService.uploadDocument(
       this.petId,
-      this.selectedFile,
+      file,
       this.selectedType
     ).subscribe({
       next: () => {
-        this.message = 'Documento adjuntado correctamente.';
-        this.selectedFile = null;
-        this.uploading = false;
+        this.message.set('Documento adjuntado correctamente.');
+        this.selectedFile.set(null);
+        this.uploading.set(false);
         this.loadDocuments();
       },
       error: () => {
-        this.message = 'No se pudo subir el documento. Verifique la conexión con el servidor.';
-        this.uploading = false;
+        this.message.set('No se pudo subir el documento. Verifique la conexión con el servidor.');
+        this.uploading.set(false);
       }
     });
   }
@@ -255,7 +259,7 @@ export class PetDocuments implements OnChanges {
         URL.revokeObjectURL(url);
       },
       error: () => {
-        this.message = 'No fue posible descargar el archivo.';
+        this.message.set('No fue posible descargar el archivo.');
       }
     });
   }

@@ -132,6 +132,46 @@ namespace VeterinariaUvita.Api.Data.Migrations
                     b.ToTable("ClinicalDocuments");
                 });
 
+            modelBuilder.Entity("VeterinariaUvita.Api.Models.ClinicalEvolution", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("MedicalRecordId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PetId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Responsible")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MedicalRecordId");
+
+                    b.HasIndex("PetId", "Date");
+
+                    b.ToTable("ClinicalEvolutions");
+                });
+
             modelBuilder.Entity("VeterinariaUvita.Api.Models.MedicalRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -290,6 +330,50 @@ namespace VeterinariaUvita.Api.Data.Migrations
                     b.HasIndex("PetId", "Status", "FollowUpDate");
 
                     b.ToTable("PetFollowUps");
+                });
+
+            modelBuilder.Entity("VeterinariaUvita.Api.Models.Procedure", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PetId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("VeterinarianId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VeterinarianId");
+
+                    b.HasIndex("PetId", "Date");
+
+                    b.ToTable("Procedures");
                 });
 
             modelBuilder.Entity("VeterinariaUvita.Api.Models.Treatment", b =>
@@ -502,6 +586,25 @@ namespace VeterinariaUvita.Api.Data.Migrations
                     b.Navigation("Pet");
                 });
 
+            modelBuilder.Entity("VeterinariaUvita.Api.Models.ClinicalEvolution", b =>
+                {
+                    b.HasOne("VeterinariaUvita.Api.Models.MedicalRecord", "MedicalRecord")
+                        .WithMany()
+                        .HasForeignKey("MedicalRecordId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VeterinariaUvita.Api.Models.Pet", "Pet")
+                        .WithMany()
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MedicalRecord");
+
+                    b.Navigation("Pet");
+                });
+
             modelBuilder.Entity("VeterinariaUvita.Api.Models.MedicalRecord", b =>
                 {
                     b.HasOne("VeterinariaUvita.Api.Models.Pet", "Pet")
@@ -533,6 +636,25 @@ namespace VeterinariaUvita.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Pet");
+                });
+
+            modelBuilder.Entity("VeterinariaUvita.Api.Models.Procedure", b =>
+                {
+                    b.HasOne("VeterinariaUvita.Api.Models.Pet", "Pet")
+                        .WithMany()
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("VeterinariaUvita.Api.Models.Veterinarian", "Veterinarian")
+                        .WithMany()
+                        .HasForeignKey("VeterinarianId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Pet");
+
+                    b.Navigation("Veterinarian");
                 });
 
             modelBuilder.Entity("VeterinariaUvita.Api.Models.Treatment", b =>

@@ -74,6 +74,21 @@ export interface ClinicalSummary {
   recentConsultations: { diagnosis: string; date: string }[];
 }
 
+// US-307. La API es la tarea #261; ver docs/contratos-api-sprint-4.md.
+export type ProcedureType = 'Surgery' | 'Vaccination' | 'DentalCleaning' | 'Sterilization' | 'Other';
+
+export interface Procedure {
+  id: number;
+  petId: number;
+  veterinarianId: number;
+  type: ProcedureType;
+  name: string;
+  date: string;
+  notes?: string | null;
+}
+
+export type ProcedureRequest = Omit<Procedure, 'id' | 'petId'>;
+
 // US-302. API: GET /api/pets/{petId}/vital-signs
 export interface VitalSign {
   id: number;

@@ -1,9 +1,12 @@
-﻿import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
+import { HANDLES_NOT_FOUND } from '../error.interceptor';
+import { Procedure, ProcedureRequest } from '../models';
 
+// Formato que usa la pantalla features/procedures/procedure-list.ts.
 export interface ProcedureDto {
   id: number;
   name: string;
@@ -18,20 +21,26 @@ export interface CreateProcedureRequest {
   notes?: string | null;
 }
 
+/** US-307: procedimientos veterinarios de una mascota. */
 @Injectable({ providedIn: 'root' })
 export class ProcedureService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = environment.apiUrl;
 
-  getByPet(petId: number): Observable<ProcedureDto[]> {
-    return this.http.get<ProcedureDto[]>(`${this.apiUrl}/pets/${petId}/procedures`);
+  getByPet(petId: number): Observable<Procedure[]> {
+    return this.http.get<Procedure[]>(this.url(petId), {
+      context: new HttpContext().set(HANDLES_NOT_FOUND, true),
+    });
   }
 
-  create(petId: number, payload: CreateProcedureRequest): Observable<ProcedureDto> {
-    return this.http.post<ProcedureDto>(`${this.apiUrl}/pets/${petId}/procedures`, payload);
+  create(petId: number, request: ProcedureRequest | CreateProcedureRequest): Observable<Procedure> {
+    return this.http.post<Procedure>(this.url(petId), request);
   }
 
   delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/procedures/${id}`);
+    return this.http.delete<void>(`${environment.apiUrl}/procedures/${id}`);
+  }
+
+  private url(petId: number): string {
+    return `${environment.apiUrl}/pets/${petId}/procedures`;
   }
 }

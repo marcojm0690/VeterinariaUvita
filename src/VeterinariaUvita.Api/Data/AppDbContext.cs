@@ -17,6 +17,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<VitalSign> VitalSigns => Set<VitalSign>();
     public DbSet<Vaccination> Vaccinations => Set<Vaccination>();
     public DbSet<PetFollowUp> PetFollowUps => Set<PetFollowUp>();
+    public DbSet<ClinicalEvolution> ClinicalEvolutions => Set<ClinicalEvolution>();
+    public DbSet<Procedure> Procedures => Set<Procedure>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -111,6 +113,37 @@ modelBuilder.Entity<Treatment>(e =>
                 .WithMany()
                 .HasForeignKey(x => x.PetId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ClinicalEvolution>(e =>
+        {
+            e.Property(x => x.Description).HasMaxLength(2000).IsRequired();
+            e.Property(x => x.Responsible).HasMaxLength(150).IsRequired();
+            e.HasIndex(x => new { x.PetId, x.Date });
+            e.HasOne(x => x.Pet)
+                .WithMany()
+                .HasForeignKey(x => x.PetId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.MedicalRecord)
+                .WithMany()
+                .HasForeignKey(x => x.MedicalRecordId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Procedure>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(150).IsRequired();
+            e.Property(x => x.Notes).HasMaxLength(2000);
+            e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => new { x.PetId, x.Date });
+            e.HasOne(x => x.Pet)
+                .WithMany()
+                .HasForeignKey(x => x.PetId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Veterinarian)
+                .WithMany()
+                .HasForeignKey(x => x.VeterinarianId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<ClinicalDocument>(e =>

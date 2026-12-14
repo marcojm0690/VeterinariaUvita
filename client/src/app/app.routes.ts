@@ -40,5 +40,9 @@ export const routes: Routes = [
     path: 'appointments',
     loadComponent: () => import('./features/appointments/appointment-list').then((m) => m.AppointmentList),
   },
+  {
+    path: 'tienda',
+    loadChildren: () => import('./features/marketplace/marketplace.routes').then((m) => m.marketplaceRoutes),
+  },
   { path: '**', redirectTo: '' },
 ];

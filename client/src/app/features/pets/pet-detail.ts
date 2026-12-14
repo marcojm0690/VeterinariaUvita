@@ -10,6 +10,8 @@ import { MedicalRecordService } from '../../core/services/medical-record.service
 import { OwnerService } from '../../core/services/owner.service';
 import { PetService } from '../../core/services/pet.service';
 import { ClinicalEvolutions } from './clinical-evolutions';
+import { PetAllergiesHistory } from './pet-allergies-history';
+import { PetDocuments } from './pet-documents';
 import { PetFollowUps } from './pet-follow-ups';
 import { PetTreatmentHistory } from './pet-treatment-history';
 import { TratamientosMedicamentosComponent } from '../../components/tratamientos-medicamentos/tratamientos-medicamentos.component';
@@ -35,7 +37,7 @@ interface VacunaVista {
 // Este componente muestra todos los datos de una mascota y de su propietario.
 @Component({
   selector: 'app-pet-detail',
-  imports: [DatePipe, MatButtonModule, MatIconModule, RouterLink, ClinicalEvolutions, PetFollowUps, TratamientosMedicamentosComponent, PetTreatmentHistory],
+ imports: [DatePipe, MatButtonModule, MatIconModule, RouterLink, ClinicalEvolutions, PetAllergiesHistory, PetDocuments, PetFollowUps, TratamientosMedicamentosComponent, PetTreatmentHistory],
   template: `
     <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
       <symbol id="vet-paw" viewBox="0 0 64 64">
@@ -421,6 +423,8 @@ interface VacunaVista {
             <app-pet-treatment-history [petId]="p.id" />
           </section>
 
+          <app-pet-allergies-history [petId]="p.id" /> 
+          <app-pet-documents [petId]="p.id" />
           <app-clinical-evolutions [petId]="p.id" />
           <app-pet-follow-ups [petId]="p.id" [patientName]="p.name" />
         }
